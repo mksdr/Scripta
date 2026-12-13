@@ -1,0 +1,47 @@
+{
+  "name": "scripta",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scripta — Privacy-first, URL-based, client-side encrypted text sharing and notes. Your words, your keys.",
+  "license": "MIT",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @scripta/api dev:node",
+    "dev:web": "pnpm --filter @scripta/web dev",
+    "dev:worker": "pnpm --filter @scripta/api dev",
+    "build": "pnpm --filter @scripta/protocol build && pnpm --filter @scripta/crypto build && pnpm --filter @scripta/web build && pnpm --filter @scripta/api build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:security": "vitest run --project security",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "db:generate": "pnpm --filter @scripta/api db:generate",
+    "db:migrate": "pnpm --filter @scripta/api db:migrate"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@eslint/js": "^9.22.0",
+    "@playwright/test": "^1.52.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.2.0",
+    "@types/node": "^22.13.10",
+    "eslint": "^9.22.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.19",
+    "globals": "^16.0.0",
+    "jsdom": "^26.0.0",
+    "prettier": "^3.5.3",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.0",
+    "vitest": "^4.1.0"
+  }
+}
