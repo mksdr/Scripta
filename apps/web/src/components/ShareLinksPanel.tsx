@@ -6,6 +6,7 @@ export interface ShareLinksPanelProps {
   readonly slug: string;
   readonly readKey?: string;
   readonly managementToken?: string;
+  readonly managementOnly?: boolean;
   readonly highlighted?: boolean;
   readonly onDismiss?: () => void;
 }
@@ -14,6 +15,7 @@ export function ShareLinksPanel({
   slug,
   readKey,
   managementToken,
+  managementOnly = false,
   highlighted = false,
   onDismiss,
 }: ShareLinksPanelProps) {
@@ -45,8 +47,12 @@ export function ShareLinksPanel({
       <div className="card-body">
         <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
           <div>
-            <h2 className="h6 mb-1">{en.share.heading}</h2>
-            <p className="small text-body-secondary mb-0">{en.share.subtitle}</p>
+            <h2 className="h6 mb-1">
+              {managementOnly ? en.share.manageLinkLabel : en.share.heading}
+            </h2>
+            {!managementOnly && (
+              <p className="small text-body-secondary mb-0">{en.share.subtitle}</p>
+            )}
           </div>
           {onDismiss ? (
             <button
@@ -58,31 +64,33 @@ export function ShareLinksPanel({
           ) : null}
         </div>
 
-        <div className="mb-3">
-          <label htmlFor="read-share-url" className="form-label small fw-semibold mb-1">
-            {en.share.readLinkLabel}
-          </label>
-          <div className="input-group input-group-sm">
-            <input
-              id="read-share-url"
-              type="text"
-              readOnly
-              className="form-control scripta-url-box"
-              value={readUrl}
-              data-testid="read-url-input"
-              onFocus={(e) => e.currentTarget.select()}
-            />
-            <button
-              type="button"
-              className="btn btn-outline-primary"
-              onClick={() => void copyText(readUrl, 'read')}
-              data-testid="copy-read-url-btn"
-            >
-              {copiedField === 'read' ? en.share.copied : en.share.copyReadBtn}
-            </button>
+        {!managementOnly && (
+          <div className="mb-3">
+            <label htmlFor="read-share-url" className="form-label small fw-semibold mb-1">
+              {en.share.readLinkLabel}
+            </label>
+            <div className="input-group input-group-sm">
+              <input
+                id="read-share-url"
+                type="text"
+                readOnly
+                className="form-control scripta-url-box"
+                value={readUrl}
+                data-testid="read-url-input"
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                onClick={() => void copyText(readUrl, 'read')}
+                data-testid="copy-read-url-btn"
+              >
+                {copiedField === 'read' ? en.share.copied : en.share.copyReadBtn}
+              </button>
+            </div>
+            <div className="form-text">{en.share.readLinkHint}</div>
           </div>
-          <div className="form-text">{en.share.readLinkHint}</div>
-        </div>
+        )}
 
         {manageUrl ? (
           <div className="p-2 rounded border border-danger-subtle bg-danger-subtle bg-opacity-10">

@@ -67,6 +67,31 @@ test.describe('Scripta End-to-End Flows', () => {
     await expect(page.getByTestId('note-deleted-state')).toBeVisible();
   });
 
+  test('Cancelling navigation preserves the draft and browser history', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('home-create-random-btn').click();
+    const draftUrl = page.url();
+    const content = page.getByTestId('note-content-input');
+    await content.fill('Unpublished draft');
+
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await page.getByRole('link', { name: 'Privacy' }).click();
+    await expect(page).toHaveURL(draftUrl);
+    await expect(content).toHaveValue('Unpublished draft');
+
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(draftUrl);
+    await expect(content).toHaveValue('Unpublished draft');
+
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL('/');
+    await page.evaluate(() => history.forward());
+    await expect(page).toHaveURL(draftUrl);
+    await expect(content).toHaveValue('');
+  });
+
   test('Key-Protected Note — default E2EE, wire confidentiality, fragment scrubbing, unlock, token rotate, and delete', async ({
     page,
     browser,
@@ -176,12 +201,22 @@ test.describe('Scripta End-to-End Flows', () => {
     await expect(visitor.getByTestId('plaintext-viewer')).toContainText(secretText, {
       timeout: 20_000,
     });
-    await ctx.close();
+    const manageUrl = await page.getByTestId('manage-url-input').inputValue();
+    const lockedOwner = await ctx.newPage();
+    await lockedOwner.goto(manageUrl);
+    await expect(lockedOwner.getByTestId('unlock-password-input')).toBeVisible();
+    await lockedOwner.getByTestId('manage-rotate-token-btn').click();
+    await expect(lockedOwner.getByText('Management token rotated')).toBeVisible();
+    await expect(lockedOwner.getByTestId('read-url-input')).toHaveCount(0);
+    const replacementUrl = await lockedOwner.getByTestId('manage-url-input').inputValue();
+    expect(replacementUrl).not.toBe(manageUrl);
 
-    // Owner deletes
-    await page.getByTestId('manage-delete-btn').click();
-    await page.getByTestId('manage-delete-confirm-btn').click();
-    await expect(page.getByTestId('note-deleted-state')).toBeVisible();
+    const returningOwner = await ctx.newPage();
+    await returningOwner.goto(replacementUrl);
+    await returningOwner.getByTestId('manage-delete-btn').click();
+    await returningOwner.getByTestId('manage-delete-confirm-btn').click();
+    await expect(returningOwner.getByTestId('note-deleted-state')).toBeVisible();
+    await ctx.close();
   });
 
   test('Markdown Preview (GFM + XSS/image blocking) and Source Code Highlighting (CodeMirror 6)', async ({
@@ -238,8 +273,10 @@ test.describe('Scripta End-to-End Flows', () => {
     await page.goto('/');
 
     // Keyboard accessibility: first Tab focuses skip-to-content link
+    const skipLink = page.locator('.skip-link');
+    await expect(skipLink).toBeAttached();
     await page.keyboard.press('Tab');
-    await expect(page.locator('.skip-link')).toBeFocused();
+    await expect(skipLink).toBeFocused();
 
     // Theme switching Light -> Dark updates data-bs-theme
     await page.getByLabel('Theme').selectOption('dark');

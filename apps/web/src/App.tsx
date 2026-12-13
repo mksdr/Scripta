@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { validateSlug } from '@scripta/protocol';
 import { generateRandomSlug } from './services/client-crypto.ts';
 import { useTheme } from './hooks/useTheme.ts';
@@ -23,17 +23,74 @@ export function App() {
   const { preference, resolved, setPreference } = useTheme();
   const [loc, setLoc] = useState(getCurrentLocationKey);
 
-  useEffect(() => {
-    const onPopState = () => setLoc(getCurrentLocationKey());
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+  const dirty = useRef(false);
+  const historyIndex = useRef<number>(window.history.state?.scriptaIndex ?? 0);
+  const currentLocation = useRef(loc);
+  const restoringHistory = useRef(false);
+
+  const setDirty = useCallback((value: boolean) => {
+    dirty.current = value;
   }, []);
 
-  const navigate = useCallback((to: string) => {
-    window.history.pushState(null, '', to);
-    setLoc(getCurrentLocationKey());
-    window.scrollTo({ top: 0 });
+  const confirmNavigation = useCallback(() => {
+    return !dirty.current || window.confirm('Discard your unsaved changes?');
   }, []);
+
+  const updateLocation = useCallback((next: ReturnType<typeof getCurrentLocationKey>) => {
+    currentLocation.current = next;
+    setLoc(next);
+  }, []);
+
+  useEffect(() => {
+    window.history.replaceState(
+      { ...window.history.state, scriptaIndex: historyIndex.current },
+      '',
+    );
+    const onPopState = (event: PopStateEvent) => {
+      if (restoringHistory.current) {
+        restoringHistory.current = false;
+        return;
+      }
+
+      const location = getCurrentLocationKey();
+      const previous = currentLocation.current;
+      const routeChanged =
+        location.pathname !== previous.pathname || location.search !== previous.search;
+      const nextIndex: number | undefined = event.state?.scriptaIndex;
+
+      if (routeChanged && !confirmNavigation()) {
+        if (nextIndex !== undefined && nextIndex !== historyIndex.current) {
+          restoringHistory.current = true;
+          window.history.go(historyIndex.current - nextIndex);
+        } else {
+          window.history.pushState(
+            { scriptaIndex: historyIndex.current },
+            '',
+            previous.pathname + previous.search,
+          );
+        }
+        return;
+      }
+
+      historyIndex.current = nextIndex ?? historyIndex.current + 1;
+      if (nextIndex === undefined) {
+        window.history.replaceState({ ...event.state, scriptaIndex: historyIndex.current }, '');
+      }
+      if (routeChanged) updateLocation(location);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [confirmNavigation, updateLocation]);
+
+  const navigate = useCallback(
+    (to: string) => {
+      if (restoringHistory.current || !confirmNavigation()) return;
+      window.history.pushState({ scriptaIndex: ++historyIndex.current }, '', to);
+      updateLocation(getCurrentLocationKey());
+      window.scrollTo({ top: 0 });
+    },
+    [confirmNavigation, updateLocation],
+  );
 
   const handleCreateRandom = useCallback(() => {
     const randomSlug = generateRandomSlug();
@@ -85,6 +142,7 @@ export function App() {
             slug={slugValidation.slug}
             theme={resolved}
             onNavigate={navigate}
+            onDirtyChange={setDirty}
           />
         );
       }

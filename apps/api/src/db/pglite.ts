@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import * as schema from './schema.ts';
-import type { ScriptaDb } from './client.ts';
+import { lockNotesStorage, type ScriptaDb } from './client.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = path.resolve(__dirname, '../../migrations');
@@ -23,7 +23,13 @@ export interface PgliteTestContext {
 export async function createMigratedPgliteDb(dataDir?: string): Promise<PgliteTestContext> {
   const client = dataDir ? new PGlite(dataDir) : new PGlite();
   await applySqlMigrations(client);
-  const db = drizzlePglite({ client, schema }) as unknown as ScriptaDb;
+  const pgliteDb = drizzlePglite({ client, schema });
+  const withNotesStorageLock: ScriptaDb['withNotesStorageLock'] = (write) =>
+    pgliteDb.transaction(async (tx) => {
+      await tx.execute(lockNotesStorage);
+      return write(tx as unknown as ScriptaDb);
+    });
+  const db = Object.assign(pgliteDb, { withNotesStorageLock }) as unknown as ScriptaDb;
   return {
     client,
     db,

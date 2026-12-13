@@ -105,32 +105,25 @@ export class NotesService {
     }
   }
 
-  private async assertWithinStorageQuota(): Promise<void> {
-    const nowDate = this.now();
-    const rows = await this.db
-      .select({
-        activeCount: sql<number>`count(*)::int`,
-        totalCiphertextBytes: sql<number>`coalesce(sum(octet_length(${notes.ciphertext})), 0)::bigint`,
-      })
-      .from(notes)
-      .where(gt(notes.expiresAt, nowDate));
+  private storageQuotaPredicate(nowDate: Date, additionalBytes: number, creating = false) {
+    const activeNoteLimit = creating
+      ? sql`count(*) < ${this.config.maxTotalActiveNotes} AND`
+      : sql``;
+    return sql`(
+      SELECT ${activeNoteLimit}
+        coalesce(sum(octet_length(${notes.ciphertext})), 0) + ${additionalBytes}::bigint
+          <= ${this.config.maxTotalStorageBytes}
+      FROM ${notes}
+      WHERE ${notes.expiresAt} > ${nowDate.toISOString()}::timestamptz
+    )`;
+  }
 
-    const stats = rows[0];
-    if (!stats) return;
-
-    const activeCount = Number(stats.activeCount);
-    const totalBytes = Number(stats.totalCiphertextBytes);
-
-    if (
-      activeCount >= this.config.maxTotalActiveNotes ||
-      totalBytes >= this.config.maxTotalStorageBytes
-    ) {
-      throw new ApiServiceError(
-        503,
-        'STORAGE_LIMIT_REACHED',
-        'Service storage capacity limit has been reached. New note creation is temporarily paused.',
-      );
-    }
+  private storageLimitError(): ApiServiceError {
+    return new ApiServiceError(
+      503,
+      'STORAGE_LIMIT_REACHED',
+      'Service storage capacity limit has been reached.',
+    );
   }
 
   private async assertSlugNotTombstoned(slug: string, nowDate: Date): Promise<void> {
@@ -245,7 +238,6 @@ export class NotesService {
 
   async createNote(input: CreateNoteRequest): Promise<CreateNoteResponse> {
     this.assertWritable();
-    await this.assertWithinStorageQuota();
 
     const nowDate = this.now();
     const expiresAt = computeExpiresAt(input.expiresIn, nowDate);
@@ -335,12 +327,36 @@ export class NotesService {
     });
   }
 
-  private async insertNoteRow(values: typeof notes.$inferInsert): Promise<CreateNoteResponse> {
+  private async insertNoteRow(values: NoteRow): Promise<CreateNoteResponse> {
     try {
-      const inserted = await this.db.insert(notes).values(values).returning();
+      const inserted = await this.db.withNotesStorageLock((db) =>
+        db
+          .insert(notes)
+          .select(
+            sql`
+          SELECT
+            ${values.id}::uuid,
+            ${values.slug}::varchar,
+            ${sql.param(values.ciphertext, notes.ciphertext)}::bytea,
+            ${sql.param(values.nonce, notes.nonce)}::bytea,
+            ${sql.param(values.salt, notes.salt)}::bytea,
+            ${values.encryptionMode}::smallint,
+            ${values.cryptoVersion}::smallint,
+            ${values.keyVersion}::smallint,
+            ${sql.param(values.kdfParams, notes.kdfParams)}::jsonb,
+            ${sql.param(values.managementTokenHash, notes.managementTokenHash)}::bytea,
+            ${values.revision}::bigint,
+            ${values.createdAt.toISOString()}::timestamptz,
+            ${values.updatedAt.toISOString()}::timestamptz,
+            ${values.expiresAt.toISOString()}::timestamptz
+          WHERE ${this.storageQuotaPredicate(this.now(), values.ciphertext.byteLength, true)}
+        `,
+          )
+          .returning(),
+      );
       const row = inserted[0];
       if (!row) {
-        throw new ApiServiceError(500, 'INTERNAL_ERROR', 'Failed to persist note.');
+        throw this.storageLimitError();
       }
 
       const mode = encryptionModeFromCode(row.encryptionMode);
@@ -421,7 +437,7 @@ export class NotesService {
       throw new ApiServiceError(400, 'INVALID_REQUEST', 'Expiration exceeds maximum retention.');
     }
 
-    let updateSet: Partial<typeof notes.$inferInsert>;
+    let updateSet: Partial<typeof notes.$inferInsert> & Pick<NoteRow, 'ciphertext'>;
 
     if (input.encryptionMode === 'public') {
       const { version: keyVersion, keyBytes } = this.keyring.getActiveKey();
@@ -484,23 +500,40 @@ export class NotesService {
       }
     }
 
-    const updatedRows = await this.db
-      .update(notes)
-      .set({
-        ...updateSet,
-        revision: sql`${notes.revision} + 1`,
-      })
-      .where(
-        and(
-          eq(notes.slug, slug),
-          eq(notes.revision, input.expectedRevision),
-          gt(notes.expiresAt, nowDate),
-        ),
-      )
-      .returning();
+    const addedBytes = updateSet.ciphertext.byteLength - note.ciphertext.byteLength;
+    const write = (db: Pick<ScriptaDb, 'update'>) =>
+      db
+        .update(notes)
+        .set({
+          ...updateSet,
+          revision: sql`${notes.revision} + 1`,
+        })
+        .where(
+          and(
+            eq(notes.id, note.id),
+            eq(notes.revision, input.expectedRevision),
+            gt(notes.expiresAt, nowDate),
+            addedBytes > 0 ? this.storageQuotaPredicate(nowDate, addedBytes) : undefined,
+          ),
+        )
+        .returning();
 
-    const updated = updatedRows[0];
+    const [updated] =
+      addedBytes > 0 ? await this.db.withNotesStorageLock(write) : await write(this.db);
     if (!updated) {
+      if (addedBytes > 0) {
+        const [current] = await this.db
+          .select({ id: notes.id })
+          .from(notes)
+          .where(
+            and(
+              eq(notes.id, note.id),
+              eq(notes.revision, input.expectedRevision),
+              gt(notes.expiresAt, nowDate),
+            ),
+          );
+        if (current) throw this.storageLimitError();
+      }
       throw new ApiServiceError(
         409,
         'REVISION_CONFLICT',
@@ -721,6 +754,7 @@ export class NotesService {
       deleted AS (
         DELETE FROM notes
         WHERE id IN (SELECT id FROM expired)
+          AND expires_at <= ${nowIso}::timestamptz
         RETURNING slug, expires_at
       ),
       recorded AS (

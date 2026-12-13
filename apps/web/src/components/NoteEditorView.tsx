@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useLayoutEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_EXPIRATION_PRESET,
   EXPIRATION_PRESETS,
@@ -36,6 +36,7 @@ export interface NoteEditorViewProps {
   readonly busy: boolean;
   readonly errorMessage: string | null;
   readonly onSave: (input: NoteEditorSaveInput) => Promise<void>;
+  readonly onDirtyChange?: (dirty: boolean) => void;
   readonly onCancel?: () => void;
 }
 
@@ -67,6 +68,7 @@ export function NoteEditorView({
   errorMessage,
   onSave,
   onCancel,
+  onDirtyChange,
 }: NoteEditorViewProps) {
   const [title, setTitle] = useState(initialPayload?.title ?? '');
   const [format, setFormat] = useState<DocumentFormat>(initialPayload?.format ?? 'plain');
@@ -82,17 +84,38 @@ export function NoteEditorView({
 
   const isDirty = useMemo(() => {
     if (mode === 'create') {
-      return title.length > 0 || content.length > 0;
+      return (
+        title.length > 0 ||
+        content.length > 0 ||
+        format !== 'plain' ||
+        encryptionMode !== initialEncryptionMode ||
+        expiresIn !== DEFAULT_EXPIRATION_PRESET
+      );
     }
     return (
       title !== (initialPayload?.title ?? '') ||
       content !== (initialPayload?.content ?? '') ||
       format !== (initialPayload?.format ?? 'plain') ||
+      (format === 'code' && language !== (initialPayload?.language ?? 'python')) ||
       encryptionMode !== initialEncryptionMode
     );
-  }, [content, encryptionMode, format, initialEncryptionMode, initialPayload, mode, title]);
+  }, [
+    content,
+    encryptionMode,
+    expiresIn,
+    format,
+    initialEncryptionMode,
+    initialPayload,
+    language,
+    mode,
+    title,
+  ]);
 
-  useBeforeUnload(isDirty && !busy);
+  useBeforeUnload(isDirty);
+  useLayoutEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
 
   const contentBytes = useMemo(() => utf8ByteLength(content), [content]);
   const exceedsSizeLimit = contentBytes > MAX_PLAINTEXT_BYTES;

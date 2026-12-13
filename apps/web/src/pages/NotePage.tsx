@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ARGON2ID_V1_DEFAULT,
   CURRENT_CRYPTO_VERSION,
@@ -43,6 +43,7 @@ const LazyMarkdownPreview = lazy(() => import('../editor/MarkdownPreview.tsx'));
 export interface NotePageProps {
   readonly slug: string;
   readonly theme: ResolvedTheme;
+  readonly onDirtyChange?: (dirty: boolean) => void;
   readonly onNavigate: (path: string) => void;
 }
 
@@ -79,7 +80,7 @@ function downloadText(payload: NotePayload, slug: string): void {
   URL.revokeObjectURL(url);
 }
 
-export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
+export function NotePage({ slug, theme, onNavigate, onDirtyChange }: NotePageProps) {
   const [view, setView] = useState<ViewState>({ kind: 'loading' });
   const [readKey, setReadKey] = useState<string | undefined>(undefined);
   const [managementToken, setManagementToken] = useState<string | undefined>(undefined);
@@ -95,12 +96,19 @@ export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
   const [manualManageToken, setManualManageToken] = useState('');
   const [manualManageError, setManualManageError] = useState<string | null>(null);
 
+  const initialFragment = useRef<ReturnType<typeof parseNoteFragment> | null>(null);
+  const loadGeneration = useRef(0);
+  const invalidateLoad = useCallback(() => {
+    ++loadGeneration.current;
+  }, []);
   const loadNote = useCallback(
     async (candidateKey?: string) => {
+      const generation = ++loadGeneration.current;
       setView({ kind: 'loading' });
       setActionError(null);
       try {
         const fetched = await fetchNote(slug);
+        if (generation !== loadGeneration.current) return;
         if (!fetched) {
           setView({ kind: 'create' });
           return;
@@ -121,10 +129,12 @@ export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
               nonce: fetched.nonce,
               key: candidateKey,
             });
+            if (generation !== loadGeneration.current) return;
             setReadKey(candidateKey);
             setView({ kind: 'view', note: fetched, payload });
             return;
           } catch (err) {
+            if (generation !== loadGeneration.current) return;
             setActionError(
               err instanceof ScriptaCryptoError
                 ? err.message
@@ -137,6 +147,7 @@ export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
 
         setView({ kind: 'locked', note: fetched });
       } catch (err) {
+        if (generation !== loadGeneration.current) return;
         setView({
           kind: 'error',
           message: err instanceof Error ? err.message : 'Failed to load note.',
@@ -151,9 +162,15 @@ export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
   useEffect(() => {
     const consumeCurrentHash = (initialLoad: boolean) => {
       const rawHash = window.location.hash;
-      const parsed = parseNoteFragment(rawHash);
+      const parsed = initialLoad
+        ? (initialFragment.current ??= parseNoteFragment(rawHash))
+        : parseNoteFragment(rawHash);
       if (rawHash) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        window.history.replaceState(
+          window.history.state,
+          '',
+          window.location.pathname + window.location.search,
+        );
       }
 
       if (initialLoad) {
@@ -181,12 +198,16 @@ export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
 
     consumeCurrentHash(true);
 
+    const pathname = window.location.pathname;
     const onHashChange = () => {
-      consumeCurrentHash(false);
+      if (window.location.pathname === pathname) consumeCurrentHash(false);
     };
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, [slug, loadNote]);
+    return () => {
+      invalidateLoad();
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, [slug, loadNote, invalidateLoad]);
 
   const handleCreateNote = async (input: NoteEditorSaveInput) => {
     setBusy(true);
@@ -619,6 +640,7 @@ export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
         theme={theme}
         busy={busy}
         errorMessage={actionError}
+        onDirtyChange={onDirtyChange}
         onSave={handleCreateNote}
       />
     );
@@ -634,6 +656,7 @@ export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
         theme={theme}
         busy={busy}
         errorMessage={actionError}
+        onDirtyChange={onDirtyChange}
         onSave={handleUpdateNote}
         onCancel={() => {
           setActionError(null);
@@ -643,9 +666,34 @@ export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
     );
   }
 
+  const notice = statusNotice ? (
+    <div className="alert alert-success alert-dismissible fade show small" role="status">
+      {statusNotice}
+      <button
+        type="button"
+        className="btn-close"
+        aria-label="Close notice"
+        onClick={() => setStatusNotice(null)}
+      />
+    </div>
+  ) : null;
+
+  const shareLinks = showSharePanel ? (
+    <ShareLinksPanel
+      slug={slug}
+      managementOnly={view.kind === 'locked'}
+      readKey={view.kind === 'view' && view.note.encryptionMode === 'key' ? readKey : undefined}
+      managementToken={managementToken}
+      highlighted={highlightSharePanel}
+      onDismiss={view.kind === 'view' ? () => setShowSharePanel(false) : undefined}
+    />
+  ) : null;
+
   if (view.kind === 'locked') {
     return (
       <div>
+        {notice}
+        {shareLinks}
         <UnlockView
           mode={view.note.encryptionMode}
           slug={slug}
@@ -679,17 +727,7 @@ export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
 
   return (
     <article data-testid="note-viewer">
-      {statusNotice ? (
-        <div className="alert alert-success alert-dismissible fade show small" role="status">
-          {statusNotice}
-          <button
-            type="button"
-            className="btn-close"
-            aria-label="Close notice"
-            onClick={() => setStatusNotice(null)}
-          />
-        </div>
-      ) : null}
+      {notice}
 
       {actionError ? (
         <div className="alert alert-danger small" role="alert">
@@ -697,15 +735,7 @@ export function NotePage({ slug, theme, onNavigate }: NotePageProps) {
         </div>
       ) : null}
 
-      {showSharePanel ? (
-        <ShareLinksPanel
-          slug={slug}
-          readKey={note.encryptionMode === 'key' ? readKey : undefined}
-          managementToken={managementToken}
-          highlighted={highlightSharePanel}
-          onDismiss={() => setShowSharePanel(false)}
-        />
-      ) : null}
+      {shareLinks}
 
       <div className="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
         <div>

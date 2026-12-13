@@ -45,6 +45,7 @@ describe('Integration — Scripta API + PostgreSQL Migrations (PGlite)', () => {
     activeKeyVersion?: string;
     emergencyReadOnly?: string;
     maxNotes?: string;
+    maxStorageBytes?: string;
     rateLimitPerHour?: string;
     allowedOrigin?: string;
     logSink?: (entry: SafeOperationalLogEntry) => void;
@@ -53,6 +54,7 @@ describe('Integration — Scripta API + PostgreSQL Migrations (PGlite)', () => {
       ENVIRONMENT: 'test',
       EMERGENCY_READ_ONLY: overrides?.emergencyReadOnly ?? 'false',
       MAX_TOTAL_ACTIVE_NOTES: overrides?.maxNotes ?? '1000',
+      MAX_TOTAL_STORAGE_BYTES: overrides?.maxStorageBytes,
       RATE_LIMIT_NOTE_CREATE_MAX: overrides?.rateLimitPerHour ?? '50',
       ALLOWED_ORIGIN: overrides?.allowedOrigin,
       SLUG_TOMBSTONE_DAYS: '30',
@@ -70,6 +72,47 @@ describe('Integration — Scripta API + PostgreSQL Migrations (PGlite)', () => {
       now: () => new Date(currentNow.getTime()),
     });
   }
+
+  it('serializes storage quota checks for concurrent updates and allows shrinking at capacity', async () => {
+    const { app } = buildTestServer({ maxStorageBytes: '600' });
+    const mgmt = await generateManagementToken();
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${mgmt.token}`,
+    };
+    for (const slug of ['quota-one', 'quota-two']) {
+      const created = await app.request('/api/v1/notes', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          slug,
+          encryptionMode: 'public',
+          expiresIn: '30d',
+          managementTokenHash: mgmt.tokenHash,
+          payload: SAMPLE_PAYLOAD,
+        }),
+      });
+      expect(created.status).toBe(201);
+    }
+
+    const update = (slug: string, expectedRevision: number, content: string) =>
+      app.request(`/api/v1/notes/${slug}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({
+          expectedRevision,
+          encryptionMode: 'public',
+          payload: { ...SAMPLE_PAYLOAD, content },
+        }),
+      });
+    const slugs = ['quota-one', 'quota-two'];
+    const results = await Promise.all(slugs.map((slug) => update(slug, 1, 'a'.repeat(320))));
+    expect(results.map((result) => result.status).sort()).toEqual([200, 503]);
+    const successfulSlug = slugs[results.findIndex((result) => result.ok)]!;
+    const rejectedSlug = slugs[results.findIndex((result) => !result.ok)]!;
+    expect((await update(successfulSlug, 2, 'now smaller')).status).toBe(200);
+    expect((await update(rejectedSlug, 1, 'a'.repeat(320))).status).toBe(200);
+  });
 
   it('creates, reads, updates, and deletes a Public Mode note while storing only ciphertext in DB', async () => {
     const logs: SafeOperationalLogEntry[] = [];
