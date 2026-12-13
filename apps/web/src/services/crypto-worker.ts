@@ -38,6 +38,8 @@ export type CryptoWorkerResponse =
   | { readonly id: number; readonly ok: false; readonly code: string; readonly message: string };
 
 self.addEventListener('message', async (event: MessageEvent<CryptoWorkerRequest>) => {
+  // Dedicated worker messages arrive on the owning page's channel with an empty origin.
+  if (event.origin !== '') return;
   const req = event.data;
   try {
     if (req.op === 'encrypt-password') {

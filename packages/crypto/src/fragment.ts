@@ -70,8 +70,14 @@ export function parseNoteFragment(hash: string): ParsedNoteFragment {
   };
 }
 
+function buildNotePath(origin: string, slug: string): string {
+  let end = origin.length;
+  while (origin[end - 1] === '/') end--;
+  return `${origin.slice(0, end)}/${slug}`;
+}
+
 export function buildReadUrl(origin: string, slug: string, key?: string): string {
-  const base = `${origin.replace(/\/+$/, '')}/${slug}`;
+  const base = buildNotePath(origin, slug);
   return key ? `${base}#key=${key}` : base;
 }
 
@@ -81,7 +87,7 @@ export function buildManagementUrl(
   manageToken: string,
   key?: string,
 ): string {
-  const base = `${origin.replace(/\/+$/, '')}/${slug}`;
+  const base = buildNotePath(origin, slug);
   if (key) {
     return `${base}#key=${key}&manage=${manageToken}`;
   }

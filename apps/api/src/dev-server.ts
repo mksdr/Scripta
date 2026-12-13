@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
@@ -36,32 +36,25 @@ function createLocalStaticAssetsFetcher(staticDir: string): Fetcher {
       }
 
       const candidate = path.resolve(resolvedRoot, `.${reqPath}`);
-      if (!candidate.startsWith(resolvedRoot)) {
+      if (candidate !== resolvedRoot && !candidate.startsWith(resolvedRoot + path.sep)) {
         return new Response('Forbidden', { status: 403 });
       }
 
       let filePath = candidate;
-      let isHtmlFallback = false;
-
       try {
-        const info = await stat(filePath);
-        if (!info.isFile()) {
+        const bytes = await readFile(candidate).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT' && error.code !== 'EISDIR' && error.code !== 'ENOTDIR') {
+            throw error;
+          }
           filePath = path.join(resolvedRoot, 'index.html');
-          isHtmlFallback = true;
-        }
-      } catch {
-        filePath = path.join(resolvedRoot, 'index.html');
-        isHtmlFallback = true;
-      }
-
-      try {
-        const bytes = await readFile(filePath);
+          return readFile(filePath);
+        });
         const ext = path.extname(filePath).toLowerCase();
         const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
         const headers = new Headers({
           'Content-Type': contentType,
         });
-        if (isHtmlFallback || ext === '.html') {
+        if (ext === '.html') {
           headers.set('Cache-Control', 'no-store, max-age=0');
         } else if (url.pathname.startsWith('/assets/')) {
           headers.set('Cache-Control', 'public, max-age=31536000, immutable');
