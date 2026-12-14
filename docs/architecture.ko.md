@@ -42,12 +42,12 @@ packages/crypto            apps/api
 apps/web                   tests/integration
 ```
 
-| 워크스페이스 | 책임 | 금지된 의존성 |
-| :------------------ | :------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| `packages/protocol` | Zod 스키마, 추론된 TS 타입, 상수, 슬러그 및 페이로드 검증 | Node/DOM/DB/Worker API |
-| `packages/crypto` | AES-256-GCM, 바이너리 AAD, Base64URL, CSPRNG, 관리 토큰 해싱, Argon2id (`hash-wasm`) | 서버 시크릿, DB 드라이버 |
-| `apps/web` | React SPA, 클라이언트 측 암호화, CodeMirror 6 (19개 지연 로딩 언어), 새니타이즈된 GFM 미리보기 | `apps/api`, `drizzle-orm`, `@neondatabase/*`, `node:*` |
-| `apps/api` | Hono API 라우트, Drizzle ORM 스키마 및 마이그레이션, 공개 모드 암호화, Cron 정리 | `hash-wasm` (`@scripta/crypto/core`로 회피), React/DOM |
+| 워크스페이스        | 책임                                                                                           | 금지된 의존성                                          |
+| :------------------ | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------- |
+| `packages/protocol` | Zod 스키마, 추론된 TS 타입, 상수, 슬러그 및 페이로드 검증                                      | Node/DOM/DB/Worker API                                 |
+| `packages/crypto`   | AES-256-GCM, 바이너리 AAD, Base64URL, CSPRNG, 관리 토큰 해싱, Argon2id (`hash-wasm`)           | 서버 시크릿, DB 드라이버                               |
+| `apps/web`          | React SPA, 클라이언트 측 암호화, CodeMirror 6 (19개 지연 로딩 언어), 새니타이즈된 GFM 미리보기 | `apps/api`, `drizzle-orm`, `@neondatabase/*`, `node:*` |
+| `apps/api`          | Hono API 라우트, Drizzle ORM 스키마 및 마이그레이션, 공개 모드 암호화, Cron 정리               | `hash-wasm` (`@scripta/crypto/core`로 회피), React/DOM |
 
 ## 주요 아키텍처 결정 기록 (ADR)
 

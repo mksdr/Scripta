@@ -6,12 +6,12 @@ Scripta는 엄격한 환경 분리를 유지하면서 초기 운영 시 무료 �
 
 ## 1. 환경 구성
 
-| 환경 | Worker 이름 | 데이터베이스 | 시크릿 |
-| :-------------------- | :------------------------ | :------------------------------------- | :----------------------------------------- |
-| **로컬 개발** | 로컬 Node / Wrangler dev | 내장 PGlite (또는 로컬 Neon 브랜치) | `.dev.vars` / `.env` (gitignored) |
-| **테스트 (CI)** | Vitest / 로컬 Node E2E | 일시적 인메모리 PGlite | 테스트 설정의 더미 테스트 키 |
-| **스테이징** | `scripta-staging` | 전용 Neon `staging` 브랜치/DB | 별도 스테이징 `PUBLIC_ENCRYPTION_KEYS` |
-| **프로덕션** | `scripta-production` | 전용 Neon `production` DB | 고유 프로덕션 `PUBLIC_ENCRYPTION_KEYS` |
+| 환경            | Worker 이름              | 데이터베이스                        | 시크릿                                 |
+| :-------------- | :----------------------- | :---------------------------------- | :------------------------------------- |
+| **로컬 개발**   | 로컬 Node / Wrangler dev | 내장 PGlite (또는 로컬 Neon 브랜치) | `.dev.vars` / `.env` (gitignored)      |
+| **테스트 (CI)** | Vitest / 로컬 Node E2E   | 일시적 인메모리 PGlite              | 테스트 설정의 더미 테스트 키           |
+| **스테이징**    | `scripta-staging`        | 전용 Neon `staging` 브랜치/DB       | 별도 스테이징 `PUBLIC_ENCRYPTION_KEYS` |
+| **프로덕션**    | `scripta-production`     | 전용 Neon `production` DB           | 고유 프로덕션 `PUBLIC_ENCRYPTION_KEYS` |
 
 ## 2. Neon PostgreSQL 준비
 
