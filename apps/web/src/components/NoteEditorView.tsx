@@ -23,7 +23,7 @@ const LazyMarkdownPreview = lazy(() => import('../editor/MarkdownPreview.tsx'));
 export interface NoteEditorSaveInput {
   readonly payload: NotePayload;
   readonly encryptionMode: EncryptionMode;
-  readonly expiresIn: ExpirationPreset;
+  readonly expiresIn?: ExpirationPreset;
   readonly password?: string;
 }
 
@@ -75,7 +75,9 @@ export function NoteEditorView({
   const [language, setLanguage] = useState<CodeLanguage>(initialPayload?.language ?? 'python');
   const [content, setContent] = useState(initialPayload?.content ?? '');
   const [encryptionMode, setEncryptionMode] = useState<EncryptionMode>(initialEncryptionMode);
-  const [expiresIn, setExpiresIn] = useState<ExpirationPreset>(DEFAULT_EXPIRATION_PRESET);
+  const [expiresIn, setExpiresIn] = useState<ExpirationPreset | ''>(
+    mode === 'create' ? DEFAULT_EXPIRATION_PRESET : '',
+  );
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [markdownTab, setMarkdownTab] = useState<'edit' | 'preview' | 'split'>('edit');
@@ -93,6 +95,7 @@ export function NoteEditorView({
       );
     }
     return (
+      expiresIn !== '' ||
       title !== (initialPayload?.title ?? '') ||
       content !== (initialPayload?.content ?? '') ||
       format !== (initialPayload?.format ?? 'plain') ||
@@ -176,7 +179,7 @@ export function NoteEditorView({
     await onSave({
       payload,
       encryptionMode,
-      expiresIn,
+      ...(expiresIn ? { expiresIn } : {}),
       ...(encryptionMode === 'password' ? { password } : {}),
     });
   };
@@ -275,49 +278,28 @@ export function NoteEditorView({
                 ))}
               </select>
             </div>
-          ) : (
-            <div className="col-6 col-md-3">
-              <label htmlFor="note-expiration" className="form-label small fw-semibold">
-                {en.editor.expirationLabel}
-              </label>
-              <select
-                id="note-expiration"
-                className="form-select form-select-sm"
-                value={expiresIn}
-                onChange={(e) => setExpiresIn(e.target.value as ExpirationPreset)}
-                disabled={busy}
-                data-testid="note-expiration-select"
-              >
-                {EXPIRATION_PRESETS.map((preset) => (
-                  <option key={preset} value={preset}>
-                    {en.expiration[preset]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {format === 'code' ? (
-            <div className="col-md-4">
-              <label htmlFor="note-expiration-code" className="form-label small fw-semibold">
-                {en.editor.expirationLabel}
-              </label>
-              <select
-                id="note-expiration-code"
-                className="form-select form-select-sm"
-                value={expiresIn}
-                onChange={(e) => setExpiresIn(e.target.value as ExpirationPreset)}
-                disabled={busy}
-                data-testid="note-expiration-select"
-              >
-                {EXPIRATION_PRESETS.map((preset) => (
-                  <option key={preset} value={preset}>
-                    {en.expiration[preset]}
-                  </option>
-                ))}
-              </select>
-            </div>
           ) : null}
+
+          <div className={format === 'code' ? 'col-md-4' : 'col-6 col-md-3'}>
+            <label htmlFor="note-expiration" className="form-label small fw-semibold">
+              {en.editor.expirationLabel}
+            </label>
+            <select
+              id="note-expiration"
+              className="form-select form-select-sm"
+              value={expiresIn}
+              onChange={(e) => setExpiresIn(e.target.value as ExpirationPreset | '')}
+              disabled={busy}
+              data-testid="note-expiration-select"
+            >
+              {mode === 'edit' && <option value="">{en.editor.keepExpiration}</option>}
+              {EXPIRATION_PRESETS.map((preset) => (
+                <option key={preset} value={preset}>
+                  {en.expiration[preset]}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div className={format === 'code' ? 'col-md-8' : 'col-12'}>
             <label htmlFor="note-encryption-mode" className="form-label small fw-semibold">

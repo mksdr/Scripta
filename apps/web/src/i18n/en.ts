@@ -66,6 +66,7 @@ export const en = {
     languageLabel: 'Language',
     encryptionLabel: 'Encryption Mode',
     expirationLabel: 'Expires After',
+    keepExpiration: 'Keep current expiration',
     passwordLabel: 'Encryption Password',
     passwordConfirmLabel: 'Confirm Password',
     passwordWarning:
