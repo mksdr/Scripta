@@ -191,6 +191,66 @@ describe('Integration — Scripta API + PostgreSQL Migrations (PGlite)', () => {
     expect(await response.json()).toMatchObject({ error: { code: 'SLUG_UNAVAILABLE' } });
   });
 
+  it.each(['rotate', 'delete'])(
+    'checks a concurrent %s after DELETE authorization',
+    async (action) => {
+      const { app } = buildTestServer();
+      const owner = await generateManagementToken();
+      const replacement = await generateManagementToken();
+      const slug = 'delete-race';
+      const url = `/api/v1/notes/${slug}`;
+      const headers = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${owner.token}`,
+      };
+      const created = await app.request('/api/v1/notes', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          slug,
+          encryptionMode: 'public',
+          expiresIn: '30d',
+          managementTokenHash: owner.tokenHash,
+          payload: SAMPLE_PAYLOAD,
+        }),
+      });
+      expect(created.status).toBe(201);
+
+      // Let a second request commit between authorization and the conditional DELETE.
+      const remove = () => app.request(url, { method: 'DELETE', headers });
+      const withNotesWriteLock = pg.db.withNotesWriteLock;
+      let concurrentStatus: number | undefined;
+      pg.db.withNotesWriteLock = async (write) => {
+        pg.db.withNotesWriteLock = withNotesWriteLock;
+        const concurrent =
+          action === 'delete'
+            ? await remove()
+            : await app.request(`${url}/token/rotate`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                  expectedRevision: 1,
+                  newManagementTokenHash: replacement.tokenHash,
+                }),
+              });
+        concurrentStatus = concurrent.status;
+        return withNotesWriteLock(write);
+      };
+
+      const result = await remove();
+      if (action === 'delete') {
+        expect(concurrentStatus).toBe(204);
+        expect(result.status).toBe(204);
+        expect((await app.request(url)).status).toBe(404);
+      } else {
+        expect(concurrentStatus).toBe(200);
+        expect((await app.request(url)).status).toBe(200);
+        expect(result.status).toBe(409);
+        expect(await result.json()).toMatchObject({ error: { code: 'REVISION_CONFLICT' } });
+      }
+    },
+  );
+
   it('creates, reads, updates, and deletes a Public Mode note while storing only ciphertext in DB', async () => {
     const logs: SafeOperationalLogEntry[] = [];
     const { app } = buildTestServer({ logSink: (entry) => logs.push(entry) });

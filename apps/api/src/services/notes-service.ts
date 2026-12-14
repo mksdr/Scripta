@@ -700,7 +700,7 @@ export class NotesService {
       }
 
       const tokenHex = bytesToHex(existing.managementTokenHash);
-      await this.db.withNotesWriteLock((db) =>
+      const result = await this.db.withNotesWriteLock((db) =>
         db.execute(sql`
         WITH deleted AS (
           DELETE FROM notes
@@ -715,16 +715,25 @@ export class NotesService {
           deleted_token_hash = EXCLUDED.deleted_token_hash,
           created_at = EXCLUDED.created_at,
           reusable_after = EXCLUDED.reusable_after
+        RETURNING slug
       `),
       );
-      return;
+      if (result.rows.length > 0) return;
     }
 
-    // Idempotency check: if already deleted by this owner within cooldown window, return 204
+    // A concurrent DELETE can win after authorization. Never accept a stale
+    // tombstone for a slug that has since been reused.
     const tombstoneRows = await this.db
       .select()
       .from(slugTombstones)
-      .where(and(eq(slugTombstones.slug, slug), eq(slugTombstones.reason, 'deleted')))
+      .where(
+        and(
+          eq(slugTombstones.slug, slug),
+          eq(slugTombstones.reason, 'deleted'),
+          gt(slugTombstones.reusableAfter, nowDate),
+          sql`NOT EXISTS (SELECT 1 FROM ${notes} WHERE ${notes.slug} = ${slug})`,
+        ),
+      )
       .limit(1);
 
     const tombstone = tombstoneRows[0];
@@ -733,6 +742,14 @@ export class NotesService {
       if (isSameOwner) {
         return;
       }
+    }
+
+    if (existing) {
+      throw new ApiServiceError(
+        409,
+        'REVISION_CONFLICT',
+        'The note changed before deletion. Reload and retry with the current management token.',
+      );
     }
 
     throw new ApiServiceError(404, 'NOTE_NOT_FOUND', 'Note not found or expired.');

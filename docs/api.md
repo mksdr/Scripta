@@ -107,7 +107,8 @@ Updates note content and/or converts encryption mode atomically with optimistic 
 Immediately deletes the note and records a reuse-cooldown tombstone atomically. **Idempotent** for authorized owners retrying with the valid token during the tombstone window.
 
 - **Headers**: `Authorization: Bearer <MANAGEMENT_TOKEN>`
-- **Responses**: `204 No Content`, `401`, `403`, `404`.
+- **Responses**: `204 No Content`, `401`, `403`, `404`, `409 REVISION_CONFLICT`.
+- If another request rotates the management token after authorization but before deletion, the server returns `409`. Reload the note and retry with the current token.
 
 ### `PATCH /api/v1/notes/:slug/settings`
 
