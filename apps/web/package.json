@@ -35,7 +35,7 @@
     "@lezer/highlight": "^1.2.1",
     "@scripta/crypto": "workspace:*",
     "@scripta/protocol": "workspace:*",
-    "bootstrap": "^5.3.5",
+    "bootstrap": "^5.3.9",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-markdown": "^10.1.0",
