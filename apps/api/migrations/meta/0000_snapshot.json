@@ -1,0 +1,367 @@
+{
+  "id": "11ee909e-1fc8-482e-a0b3-3baae32eeb20",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.abuse_reports": {
+      "name": "abuse_reports",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "details": {
+          "name": "details",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_abuse_reports_status_created": {
+          "name": "idx_abuse_reports_status_created",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_abuse_reports_slug": {
+          "name": "idx_abuse_reports_slug",
+          "columns": [
+            {
+              "expression": "slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "chk_abuse_reports_status": {
+          "name": "chk_abuse_reports_status",
+          "value": "\"abuse_reports\".\"status\" IN ('open', 'reviewed', 'actioned', 'dismissed')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.notes": {
+      "name": "notes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "slug": {
+          "name": "slug",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ciphertext": {
+          "name": "ciphertext",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nonce": {
+          "name": "nonce",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "salt": {
+          "name": "salt",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "encryption_mode": {
+          "name": "encryption_mode",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "crypto_version": {
+          "name": "crypto_version",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_version": {
+          "name": "key_version",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kdf_params": {
+          "name": "kdf_params",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "management_token_hash": {
+          "name": "management_token_hash",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "idx_notes_expires_at": {
+          "name": "idx_notes_expires_at",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_notes_public_key_version": {
+          "name": "idx_notes_public_key_version",
+          "columns": [
+            {
+              "expression": "encryption_mode",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "key_version",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "notes_slug_unique": {
+          "name": "notes_slug_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "slug"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "chk_notes_slug_format": {
+          "name": "chk_notes_slug_format",
+          "value": "\"notes\".\"slug\" ~ '^[a-z0-9_-]{3,64}$'"
+        },
+        "chk_notes_nonce_len": {
+          "name": "chk_notes_nonce_len",
+          "value": "octet_length(\"notes\".\"nonce\") = 12"
+        },
+        "chk_notes_salt_len": {
+          "name": "chk_notes_salt_len",
+          "value": "\"notes\".\"salt\" IS NULL OR octet_length(\"notes\".\"salt\") >= 16"
+        },
+        "chk_notes_token_hash_len": {
+          "name": "chk_notes_token_hash_len",
+          "value": "octet_length(\"notes\".\"management_token_hash\") = 32"
+        },
+        "chk_notes_ciphertext_len": {
+          "name": "chk_notes_ciphertext_len",
+          "value": "octet_length(\"notes\".\"ciphertext\") >= 16 AND octet_length(\"notes\".\"ciphertext\") <= 266256"
+        },
+        "chk_notes_encryption_mode": {
+          "name": "chk_notes_encryption_mode",
+          "value": "\"notes\".\"encryption_mode\" IN (1, 2, 3)"
+        },
+        "chk_notes_crypto_version": {
+          "name": "chk_notes_crypto_version",
+          "value": "\"notes\".\"crypto_version\" >= 1"
+        },
+        "chk_notes_revision": {
+          "name": "chk_notes_revision",
+          "value": "\"notes\".\"revision\" >= 1"
+        },
+        "chk_notes_expires_after_created": {
+          "name": "chk_notes_expires_after_created",
+          "value": "\"notes\".\"expires_at\" > \"notes\".\"created_at\""
+        },
+        "chk_notes_mode_fields": {
+          "name": "chk_notes_mode_fields",
+          "value": "(\n        (\"notes\".\"encryption_mode\" = 1 AND \"notes\".\"key_version\" IS NOT NULL AND \"notes\".\"key_version\" >= 1 AND \"notes\".\"salt\" IS NULL AND \"notes\".\"kdf_params\" IS NULL)\n        OR (\"notes\".\"encryption_mode\" = 2 AND \"notes\".\"key_version\" IS NULL AND \"notes\".\"salt\" IS NOT NULL AND \"notes\".\"kdf_params\" IS NOT NULL)\n        OR (\"notes\".\"encryption_mode\" = 3 AND \"notes\".\"key_version\" IS NULL AND \"notes\".\"salt\" IS NULL AND \"notes\".\"kdf_params\" IS NULL)\n      )"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.slug_tombstones": {
+      "name": "slug_tombstones",
+      "schema": "",
+      "columns": {
+        "slug": {
+          "name": "slug",
+          "type": "varchar(64)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deleted_token_hash": {
+          "name": "deleted_token_hash",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "reusable_after": {
+          "name": "reusable_after",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "idx_slug_tombstones_reusable_after": {
+          "name": "idx_slug_tombstones_reusable_after",
+          "columns": [
+            {
+              "expression": "reusable_after",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "chk_slug_tombstones_reason": {
+          "name": "chk_slug_tombstones_reason",
+          "value": "\"slug_tombstones\".\"reason\" IN ('deleted', 'expired', 'removed')"
+        },
+        "chk_slug_tombstones_token_hash_len": {
+          "name": "chk_slug_tombstones_token_hash_len",
+          "value": "\"slug_tombstones\".\"deleted_token_hash\" IS NULL OR octet_length(\"slug_tombstones\".\"deleted_token_hash\") = 32"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "@scripta/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "dev:node": "node --env-file-if-exists=../../.env --import tsx src/dev-server.ts",
+    "build": "wrangler deploy --dry-run --outdir dist --env=\"\"",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "@scripta/crypto": "workspace:*",
+    "@scripta/protocol": "workspace:*",
+    "drizzle-orm": "^0.45.0",
+    "hono": "^4.7.6",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250321.0",
+    "@electric-sql/pglite": "^0.3.0",
+    "@hono/node-server": "^1.14.1",
+    "drizzle-kit": "^0.31.0",
+    "wrangler": "^4.10.0"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "automerge": false,
+  "platformAutomerge": false,
+  "prHourlyLimit": 4,
+  "prConcurrentLimit": 10,
+  "rangeStrategy": "bump",
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["security"]
+  },
+  "packageRules": [
+    {
+      "description": "Require manual review for all cryptography and security packages",
+      "matchPackageNames": ["hash-wasm", "rehype-sanitize", "zod", "hono"],
+      "automerge": false,
+      "labels": ["security", "dependencies"]
+    },
+    {
+      "description": "Group CodeMirror 6 packages",
+      "matchPackagePrefixes": ["@codemirror/", "@lezer/"],
+      "groupName": "CodeMirror 6"
+    },
+    {
+      "description": "Group React and Vite tooling",
+      "matchPackagePrefixes": ["@vitejs/", "@testing-library/"],
+      "groupName": "Frontend Tooling"
+    }
+  ]
+}

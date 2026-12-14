@@ -1,0 +1,61 @@
+name: Dependency Review
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  dependency-review:
+    name: Review dependency changes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Check Dependency Graph availability
+        id: dependency-graph
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          response=$(mktemp)
+          status=$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/dependency-graph/compare/$BASE_SHA...$HEAD_SHA")
+          case "$status" in
+            200) echo "available=true" >> "$GITHUB_OUTPUT" ;;
+            403|404)
+              echo "available=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::GitHub Dependency Graph is unavailable. Auditing the PR lockfile."
+              ;;
+            *) cat "$response"; exit 1 ;;
+          esac
+
+      - name: Dependency Review
+        if: steps.dependency-graph.outputs.available == 'true'
+        uses: actions/dependency-review-action@3b139cfc5fae8b618d3eae3675e383bb1769c019 # v4.5.0
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
+
+      - name: Setup pnpm for lockfile audit
+        if: steps.dependency-graph.outputs.available == 'false'
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+
+      - name: Setup Node.js for lockfile audit
+        if: steps.dependency-graph.outputs.available == 'false'
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: '26'
+
+      - name: Audit dependencies in the lockfile
+        if: steps.dependency-graph.outputs.available == 'false'
+        run: pnpm audit --audit-level high
