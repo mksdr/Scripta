@@ -261,7 +261,17 @@ test.describe('Scripta End-to-End Flows', () => {
     await expect(cmContent).toBeVisible();
     await cmContent.click();
     await page.keyboard.insertText('def greet():\n    return "hello"');
-    await page.getByTestId('save-note-btn').click();
+    const allowSave = Promise.withResolvers<void>();
+    await page.route('**/api/v1/notes', async (route) => {
+      await allowSave.promise;
+      await route.continue();
+    });
+    try {
+      await page.getByTestId('save-note-btn').click();
+      await expect(cmContent).toHaveAttribute('contenteditable', 'false');
+    } finally {
+      allowSave.resolve();
+    }
 
     await expect(page.getByTestId('note-viewer')).toBeVisible();
     await expect(page.locator('[data-testid="codemirror-editor"]')).toContainText('def greet():');

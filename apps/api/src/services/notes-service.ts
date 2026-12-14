@@ -254,7 +254,6 @@ export class NotesService {
     if (input.encryptionMode === 'public') {
       const noteId = input.id ?? generateUuidV4();
       const slug = input.slug ? assertValidSlugOrThrow(input.slug) : generateRandomSlug();
-      await this.assertSlugNotTombstoned(slug, nowDate);
 
       const { version: keyVersion, keyBytes } = this.keyring.getActiveKey();
       const encrypted = await encryptPublicModeNote({
@@ -284,7 +283,6 @@ export class NotesService {
     }
 
     const slug = assertValidSlugOrThrow(input.slug);
-    await this.assertSlugNotTombstoned(slug, nowDate);
 
     const ciphertextBytes = decodeBase64Url(input.ciphertext);
     const nonceBytes = decodeBase64Url(input.nonce);
@@ -329,7 +327,8 @@ export class NotesService {
 
   private async insertNoteRow(values: NoteRow): Promise<CreateNoteResponse> {
     try {
-      const inserted = await this.db.withNotesStorageLock((db) =>
+      const now = this.now();
+      const inserted = await this.db.withNotesWriteLock((db) =>
         db
           .insert(notes)
           .select(
@@ -349,13 +348,19 @@ export class NotesService {
             ${values.createdAt.toISOString()}::timestamptz,
             ${values.updatedAt.toISOString()}::timestamptz,
             ${values.expiresAt.toISOString()}::timestamptz
-          WHERE ${this.storageQuotaPredicate(this.now(), values.ciphertext.byteLength, true)}
+          WHERE ${this.storageQuotaPredicate(now, values.ciphertext.byteLength, true)}
+            AND NOT EXISTS (
+              SELECT 1 FROM ${slugTombstones}
+              WHERE ${slugTombstones.slug} = ${values.slug}
+                AND ${slugTombstones.reusableAfter} > ${now.toISOString()}::timestamptz
+            )
         `,
           )
           .returning(),
       );
       const row = inserted[0];
       if (!row) {
+        await this.assertSlugNotTombstoned(values.slug, now);
         throw this.storageLimitError();
       }
 
@@ -519,7 +524,7 @@ export class NotesService {
         .returning();
 
     const [updated] =
-      addedBytes > 0 ? await this.db.withNotesStorageLock(write) : await write(this.db);
+      addedBytes > 0 ? await this.db.withNotesWriteLock(write) : await write(this.db);
     if (!updated) {
       if (addedBytes > 0) {
         const [current] = await this.db
@@ -695,10 +700,11 @@ export class NotesService {
       }
 
       const tokenHex = bytesToHex(existing.managementTokenHash);
-      await this.db.execute(sql`
+      await this.db.withNotesWriteLock((db) =>
+        db.execute(sql`
         WITH deleted AS (
           DELETE FROM notes
-          WHERE slug = ${slug} AND management_token_hash = decode(${tokenHex}, 'hex')
+          WHERE id = ${existing.id} AND management_token_hash = decode(${tokenHex}, 'hex')
           RETURNING slug, management_token_hash
         )
         INSERT INTO slug_tombstones (slug, reason, deleted_token_hash, created_at, reusable_after)
@@ -709,7 +715,8 @@ export class NotesService {
           deleted_token_hash = EXCLUDED.deleted_token_hash,
           created_at = EXCLUDED.created_at,
           reusable_after = EXCLUDED.reusable_after
-      `);
+      `),
+      );
       return;
     }
 
@@ -743,7 +750,8 @@ export class NotesService {
     const tombstoneMs = this.config.slugTombstoneDays * 86_400 * 1_000;
     const nowIso = nowDate.toISOString();
 
-    const purgeResult = await this.db.execute(sql`
+    const purgeResult = await this.db.withNotesWriteLock((db) =>
+      db.execute(sql`
       WITH expired AS (
         SELECT id, slug, expires_at
         FROM notes
@@ -774,7 +782,8 @@ export class NotesService {
         RETURNING slug
       )
       SELECT count(*)::int AS purged_count FROM deleted
-    `);
+    `),
+    );
 
     const pruned = await this.db
       .delete(slugTombstones)

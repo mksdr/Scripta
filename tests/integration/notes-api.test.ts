@@ -114,6 +114,50 @@ describe('Integration — Scripta API + PostgreSQL Migrations (PGlite)', () => {
     expect((await update(rejectedSlug, 1, 'a'.repeat(320))).status).toBe(200);
   });
 
+  it('blocks a pending create when deletion starts the slug cooldown', async () => {
+    const { app } = buildTestServer();
+    const owner = await generateManagementToken();
+    const other = await generateManagementToken();
+    const create = (managementTokenHash: string) =>
+      app.request('/api/v1/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: 'reuse-race',
+          encryptionMode: 'public',
+          expiresIn: '30d',
+          managementTokenHash,
+          payload: SAMPLE_PAYLOAD,
+        }),
+      });
+    expect((await create(owner.tokenHash)).status).toBe(201);
+
+    const readyToInsert = Promise.withResolvers<void>();
+    const allowInsert = Promise.withResolvers<void>();
+    const withNotesWriteLock = pg.db.withNotesWriteLock;
+    pg.db.withNotesWriteLock = async (write) => {
+      pg.db.withNotesWriteLock = withNotesWriteLock;
+      readyToInsert.resolve();
+      await allowInsert.promise;
+      return withNotesWriteLock(write);
+    };
+
+    const pendingCreate = create(other.tokenHash);
+    try {
+      await readyToInsert.promise;
+      const deleted = await app.request('/api/v1/notes/reuse-race', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${owner.token}` },
+      });
+      expect(deleted.status).toBe(204);
+    } finally {
+      allowInsert.resolve();
+    }
+    const response = await pendingCreate;
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: 'SLUG_UNAVAILABLE' } });
+  });
+
   it('creates, reads, updates, and deletes a Public Mode note while storing only ciphertext in DB', async () => {
     const logs: SafeOperationalLogEntry[] = [];
     const { app } = buildTestServer({ logSink: (entry) => logs.push(entry) });

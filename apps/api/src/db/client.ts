@@ -5,13 +5,13 @@ import { drizzle as drizzleNeon, type NeonHttpDatabase } from 'drizzle-orm/neon-
 import * as schema from './schema.ts';
 
 type Database = NeonHttpDatabase<typeof schema>;
-type NoteWrite = RunnableQuery<schema.NoteRow[], 'pg'> & PromiseLike<schema.NoteRow[]>;
+type NoteWrite<T> = RunnableQuery<T, 'pg'> & PromiseLike<T>;
 
 // Take the lock before the write statement so it sees the preceding commit.
-export const lockNotesStorage = sql`SELECT pg_advisory_xact_lock(622901307)`;
+export const lockNotesWrites = sql`SELECT pg_advisory_xact_lock(622901307)`;
 
 export type ScriptaDb = Database & {
-  withNotesStorageLock(write: (db: Database) => NoteWrite): Promise<schema.NoteRow[]>;
+  withNotesWriteLock<T>(write: (db: Database) => NoteWrite<T>): Promise<T>;
 };
 
 export function createNeonDb(databaseUrl: string): ScriptaDb {
@@ -21,8 +21,8 @@ export function createNeonDb(databaseUrl: string): ScriptaDb {
   const client = neon(databaseUrl, { isolationLevel: 'ReadCommitted' });
   const db = drizzleNeon({ client, schema });
   return Object.assign(db, {
-    async withNotesStorageLock(write: (db: Database) => NoteWrite) {
-      const [, rows] = await db.batch([db.execute(lockNotesStorage), write(db)]);
+    async withNotesWriteLock<T>(write: (db: Database) => NoteWrite<T>) {
+      const [, rows] = await db.batch([db.execute(lockNotesWrites), write(db)]);
       return rows;
     },
   });

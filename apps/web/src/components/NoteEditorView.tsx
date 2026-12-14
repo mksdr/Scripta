@@ -419,6 +419,7 @@ export function NoteEditorView({
               onChange={setContent}
               language={language}
               theme={theme}
+              readOnly={busy}
               showLineNumbers
               wordWrap={false}
               ariaLabel="Source code content"
