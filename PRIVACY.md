@@ -8,7 +8,7 @@ Scripta is built to minimize data collection and protect user privacy by design.
 - No Google Analytics, telemetry SDKs, advertising networks, or third-party trackers
 - No tracking cookies (only the non-sensitive Light/Dark/System UI theme preference is saved in `localStorage`)
 - No browser fingerprinting or behavioral analytics
-- No public note directories, public view counters, or search-engine indexing (`robots.txt` disallows all paths and `X-Robots-Tag: noindex, nofollow` is served on responses)
+- No public note directories, public view counters, or search-engine indexing of user notes. Production allows indexing of the home and official About, Privacy, Security, and Terms pages. User notes, API responses, the Report page, and all Staging responses carry `X-Robots-Tag: noindex, nofollow`. Staging blocks all crawling in `robots.txt`.
 - No external webfonts or third-party CDN dependencies
 
 ## Protection Scope by Mode

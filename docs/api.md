@@ -2,6 +2,8 @@
 
 All endpoints are served from the same origin as the frontend under `/api/v1`. Every `/api/*` response includes `Cache-Control: no-store, max-age=0`, `Pragma: no-cache`, `X-Robots-Tag: noindex, nofollow`, and full security headers.
 
+A machine-readable [OpenAPI document](https://scripta.mksdr.bid/openapi.json) describes the v1 note operations. Update it alongside changes to the note routes or shared schemas.
+
 All request and response payloads are validated with Zod schemas defined in [packages/protocol/src/api.ts](../packages/protocol/src/api.ts).
 
 ## Common Conventions

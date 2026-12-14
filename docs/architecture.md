@@ -53,7 +53,7 @@ apps/web                   tests/integration
 
 ### ADR-001: Same-Origin Cloudflare Workers + Static Assets
 
-- **Decision**: Serve both `apps/web/dist` and `/api/v1/*` from a single Cloudflare Worker using `assets.run_worker_first: ["/api/*"]` and `not_found_handling: "single-page-application"`.
+- **Decision**: Serve both `apps/web/dist` and `/api/v1/*` from a single Cloudflare Worker with SPA fallback. The API always reaches the Worker first. Production also routes the official pages and `robots.txt` through the Worker. In staging, all requests reach the Worker first.
 - **Rationale**: Eliminates cross-origin cookie/CORS complexity, minimizes latency, simplifies CSP (`connect-src 'self'`), and stays within Cloudflare's free-tier architecture without separate frontend hosting or VPS overhead.
 
 ### ADR-002: Split `@scripta/crypto/core` Subpath for Workers

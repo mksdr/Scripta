@@ -1,0 +1,1160 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Scripta Notes API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://scripta.mksdr.bid"
+    }
+  ],
+  "paths": {
+    "/api/v1/notes": {
+      "post": {
+        "operationId": "createNote",
+        "summary": "Create a note",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Note created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteMetadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/notes/{slug}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Slug"
+        }
+      ],
+      "get": {
+        "operationId": "getNote",
+        "summary": "Read an unexpired note",
+        "responses": {
+          "200": {
+            "description": "The note payload or client-encrypted ciphertext.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateNote",
+        "summary": "Update the content or encryption mode",
+        "security": [
+          {
+            "managementToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Note updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteMetadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteNote",
+        "summary": "Delete a note",
+        "security": [
+          {
+            "managementToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Note deleted or already deleted by the same authorized owner during the slug cooldown."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/notes/{slug}/settings": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Slug"
+        }
+      ],
+      "patch": {
+        "operationId": "updateNoteSettings",
+        "summary": "Change the expiration period",
+        "security": [
+          {
+            "managementToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Expiration updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateSettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/notes/{slug}/token/rotate": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Slug"
+        }
+      ],
+      "post": {
+        "operationId": "rotateManagementToken",
+        "summary": "Replace the management token",
+        "security": [
+          {
+            "managementToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token replaced and the previous token invalidated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotateTokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "managementToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A 256-bit management token encoded as 43 unpadded Base64URL characters."
+      }
+    },
+    "parameters": {
+      "Slug": {
+        "name": "slug",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Slug"
+        }
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Invalid request, invalid or reserved slug, or a rejected nonce or token change.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Missing or malformed management token.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "Invalid management token or disallowed cross-origin request.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Note not found or expired.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Slug unavailable or concurrent modification detected.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error413": {
+        "description": "Request body exceeds 409600 bytes.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error429": {
+        "description": "Rate limit exceeded.",
+        "headers": {
+          "Retry-After": {
+            "description": "Seconds until retry is allowed.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Unexpected server error.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error503": {
+        "description": "Service is read-only or storage capacity has been reached.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Slug": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{3,64}$",
+        "description": "System paths are reserved. Input is normalized to lowercase."
+      },
+      "NotePayload": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "format": {
+            "type": "string",
+            "enum": ["plain", "markdown", "code"]
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "python",
+                  "javascript",
+                  "typescript",
+                  "html",
+                  "css",
+                  "json",
+                  "yaml",
+                  "xml",
+                  "sql",
+                  "bash",
+                  "c",
+                  "cpp",
+                  "csharp",
+                  "java",
+                  "rust",
+                  "go",
+                  "php",
+                  "toml",
+                  "markdown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": ["version", "title", "format", "content"],
+        "additionalProperties": false,
+        "description": "Code format requires a supported language. Note content is limited to 262144 UTF-8 bytes and the serialized payload to 266240 bytes.",
+        "if": {
+          "properties": {
+            "format": {
+              "const": "code"
+            }
+          },
+          "required": ["format"]
+        },
+        "then": {
+          "required": ["language"],
+          "properties": {
+            "language": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Argon2idParameters": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "const": "argon2id"
+          },
+          "memoryKiB": {
+            "type": "integer",
+            "minimum": 19456,
+            "maximum": 65536
+          },
+          "iterations": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 5
+          },
+          "parallelism": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "hashLength": {
+            "type": "number",
+            "const": 32
+          }
+        },
+        "required": ["algorithm", "memoryKiB", "iterations", "parallelism", "hashLength"],
+        "additionalProperties": false,
+        "description": "The product of memoryKiB and iterations must be at most 262144."
+      },
+      "Nonce": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{16}$",
+        "description": "Unpadded Base64URL encoding of a 12-byte nonce. Use a fresh nonce for every write."
+      },
+      "Salt": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{22}$",
+        "description": "Unpadded Base64URL encoding of a 16-byte salt."
+      },
+      "ManagementTokenHash": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{43}$",
+        "description": "Unpadded Base64URL encoding of the SHA-256 digest of the management token."
+      },
+      "Ciphertext": {
+        "type": "string",
+        "pattern": "^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$",
+        "minLength": 22,
+        "maxLength": 355008,
+        "description": "Unpadded Base64URL encoding of AES-GCM ciphertext with its authentication tag appended."
+      },
+      "ExpirationPreset": {
+        "type": "string",
+        "enum": ["1h", "1d", "7d", "30d", "90d", "180d"]
+      },
+      "CreateNoteRequest": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "slug": {
+                "$ref": "#/components/schemas/Slug"
+              },
+              "encryptionMode": {
+                "type": "string",
+                "const": "public"
+              },
+              "expiresIn": {
+                "$ref": "#/components/schemas/ExpirationPreset"
+              },
+              "managementTokenHash": {
+                "$ref": "#/components/schemas/ManagementTokenHash"
+              },
+              "payload": {
+                "$ref": "#/components/schemas/NotePayload"
+              }
+            },
+            "required": ["encryptionMode", "expiresIn", "managementTokenHash", "payload"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "slug": {
+                "$ref": "#/components/schemas/Slug"
+              },
+              "encryptionMode": {
+                "type": "string",
+                "const": "password"
+              },
+              "cryptoVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "expiresIn": {
+                "$ref": "#/components/schemas/ExpirationPreset"
+              },
+              "managementTokenHash": {
+                "$ref": "#/components/schemas/ManagementTokenHash"
+              },
+              "ciphertext": {
+                "$ref": "#/components/schemas/Ciphertext"
+              },
+              "nonce": {
+                "$ref": "#/components/schemas/Nonce"
+              },
+              "salt": {
+                "$ref": "#/components/schemas/Salt"
+              },
+              "kdfParams": {
+                "$ref": "#/components/schemas/Argon2idParameters"
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "encryptionMode",
+              "cryptoVersion",
+              "expiresIn",
+              "managementTokenHash",
+              "ciphertext",
+              "nonce",
+              "salt",
+              "kdfParams"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "slug": {
+                "$ref": "#/components/schemas/Slug"
+              },
+              "encryptionMode": {
+                "type": "string",
+                "const": "key"
+              },
+              "cryptoVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "expiresIn": {
+                "$ref": "#/components/schemas/ExpirationPreset"
+              },
+              "managementTokenHash": {
+                "$ref": "#/components/schemas/ManagementTokenHash"
+              },
+              "ciphertext": {
+                "$ref": "#/components/schemas/Ciphertext"
+              },
+              "nonce": {
+                "$ref": "#/components/schemas/Nonce"
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "encryptionMode",
+              "cryptoVersion",
+              "expiresIn",
+              "managementTokenHash",
+              "ciphertext",
+              "nonce"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "UpdateNoteRequest": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "expectedRevision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "encryptionMode": {
+                "type": "string",
+                "const": "public"
+              },
+              "expiresIn": {
+                "$ref": "#/components/schemas/ExpirationPreset"
+              },
+              "payload": {
+                "$ref": "#/components/schemas/NotePayload"
+              }
+            },
+            "required": ["expectedRevision", "encryptionMode", "payload"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "expectedRevision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "encryptionMode": {
+                "type": "string",
+                "const": "password"
+              },
+              "cryptoVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "expiresIn": {
+                "$ref": "#/components/schemas/ExpirationPreset"
+              },
+              "ciphertext": {
+                "$ref": "#/components/schemas/Ciphertext"
+              },
+              "nonce": {
+                "$ref": "#/components/schemas/Nonce"
+              },
+              "salt": {
+                "$ref": "#/components/schemas/Salt"
+              },
+              "kdfParams": {
+                "$ref": "#/components/schemas/Argon2idParameters"
+              }
+            },
+            "required": [
+              "expectedRevision",
+              "encryptionMode",
+              "cryptoVersion",
+              "ciphertext",
+              "nonce",
+              "salt",
+              "kdfParams"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "expectedRevision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "encryptionMode": {
+                "type": "string",
+                "const": "key"
+              },
+              "cryptoVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "expiresIn": {
+                "$ref": "#/components/schemas/ExpirationPreset"
+              },
+              "ciphertext": {
+                "$ref": "#/components/schemas/Ciphertext"
+              },
+              "nonce": {
+                "$ref": "#/components/schemas/Nonce"
+              }
+            },
+            "required": [
+              "expectedRevision",
+              "encryptionMode",
+              "cryptoVersion",
+              "ciphertext",
+              "nonce"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "NoteMetadata": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "cryptoVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "encryptionMode": {
+            "type": "string",
+            "enum": ["public", "password", "key"]
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "cryptoVersion",
+          "revision",
+          "createdAt",
+          "updatedAt",
+          "expiresAt",
+          "encryptionMode"
+        ],
+        "additionalProperties": false
+      },
+      "Note": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "slug": {
+                "$ref": "#/components/schemas/Slug"
+              },
+              "cryptoVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "revision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "encryptionMode": {
+                "type": "string",
+                "const": "public"
+              },
+              "payload": {
+                "$ref": "#/components/schemas/NotePayload"
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "cryptoVersion",
+              "revision",
+              "createdAt",
+              "updatedAt",
+              "expiresAt",
+              "encryptionMode",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "slug": {
+                "$ref": "#/components/schemas/Slug"
+              },
+              "cryptoVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "revision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "encryptionMode": {
+                "type": "string",
+                "const": "password"
+              },
+              "ciphertext": {
+                "$ref": "#/components/schemas/Ciphertext"
+              },
+              "nonce": {
+                "$ref": "#/components/schemas/Nonce"
+              },
+              "salt": {
+                "$ref": "#/components/schemas/Salt"
+              },
+              "kdfParams": {
+                "$ref": "#/components/schemas/Argon2idParameters"
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "cryptoVersion",
+              "revision",
+              "createdAt",
+              "updatedAt",
+              "expiresAt",
+              "encryptionMode",
+              "ciphertext",
+              "nonce",
+              "salt",
+              "kdfParams"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "slug": {
+                "$ref": "#/components/schemas/Slug"
+              },
+              "cryptoVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "revision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "encryptionMode": {
+                "type": "string",
+                "const": "key"
+              },
+              "ciphertext": {
+                "$ref": "#/components/schemas/Ciphertext"
+              },
+              "nonce": {
+                "$ref": "#/components/schemas/Nonce"
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "cryptoVersion",
+              "revision",
+              "createdAt",
+              "updatedAt",
+              "expiresAt",
+              "encryptionMode",
+              "ciphertext",
+              "nonce"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "UpdateSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expiresIn": {
+            "$ref": "#/components/schemas/ExpirationPreset"
+          }
+        },
+        "required": ["expectedRevision", "expiresIn"],
+        "additionalProperties": false
+      },
+      "UpdateSettingsResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": ["id", "slug", "revision", "updatedAt", "expiresAt"],
+        "additionalProperties": false
+      },
+      "RotateTokenRequest": {
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "newManagementTokenHash": {
+            "$ref": "#/components/schemas/ManagementTokenHash"
+          }
+        },
+        "required": ["expectedRevision", "newManagementTokenHash"],
+        "additionalProperties": false
+      },
+      "RotateTokenResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "slug": {
+            "$ref": "#/components/schemas/Slug"
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": ["id", "slug", "revision", "updatedAt"],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "INVALID_REQUEST",
+                  "INVALID_SLUG",
+                  "RESERVED_SLUG",
+                  "NOTE_NOT_FOUND",
+                  "SLUG_TAKEN",
+                  "SLUG_UNAVAILABLE",
+                  "REVISION_CONFLICT",
+                  "NONCE_REUSED",
+                  "UNAUTHORIZED",
+                  "FORBIDDEN",
+                  "PAYLOAD_TOO_LARGE",
+                  "RATE_LIMITED",
+                  "SERVICE_UNAVAILABLE",
+                  "STORAGE_LIMIT_REACHED",
+                  "INTERNAL_ERROR"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": ["code", "message"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["error"],
+        "additionalProperties": false
+      }
+    }
+  }
+}
