@@ -8,7 +8,7 @@
     "directory": "../web/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": ["/api", "/api/*"],
   },
   "triggers": {
     "crons": ["*/15 * * * *"],
@@ -50,6 +50,12 @@
   "env": {
     "staging": {
       "name": "scripta-staging",
+      "assets": {
+        "directory": "../web/dist",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": true,
+      },
       "vars": {
         "ENVIRONMENT": "staging",
         "PUBLIC_ENCRYPTION_ACTIVE_KEY_VERSION": "1",
@@ -61,6 +67,21 @@
     },
     "production": {
       "name": "scripta-production",
+      "assets": {
+        "directory": "../web/dist",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": [
+          "/api",
+          "/api/*",
+          "/",
+          "/about",
+          "/privacy",
+          "/security",
+          "/terms",
+          "/robots.txt",
+        ],
+      },
       "vars": {
         "ENVIRONMENT": "production",
         "PUBLIC_ENCRYPTION_ACTIVE_KEY_VERSION": "1",

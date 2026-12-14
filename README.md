@@ -9,7 +9,7 @@ Scripta is an open-source, privacy-first, URL-based text sharing and note servic
 - **No accounts.** Ownership is proven with a 256-bit cryptographic management token.
 - **Your URL.** Pick a custom slug (`/my-note`) or generate a 134-bit CSPRNG URL. Visiting a URL never writes to the database until you click Save.
 - **Encrypted by default.** Key Mode (AES-256-GCM in your browser) is the default mode. Every note stored in PostgreSQL is ciphertext.
-- **No tracking.** Zero analytics, ads, third-party fonts, CDN scripts, view counters, or search-engine indexing.
+- **No tracking.** Zero analytics, ads, third-party fonts, CDN scripts, view counters, or search-engine indexing of user notes.
 - **Just text.** Plain Text, GitHub Flavored Markdown (with raw HTML and external images disabled), and Source Code highlighting for 19 languages via lazy-loaded CodeMirror 6.
 - **Open source.** Released under the MIT License.
 

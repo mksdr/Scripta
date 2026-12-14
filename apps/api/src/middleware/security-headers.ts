@@ -57,30 +57,34 @@ export const PERMISSIONS_POLICY = [
   'xr-spatial-tracking=()',
 ].join(', ');
 
-export function securityHeadersMiddleware(isProduction: boolean): MiddlewareHandler {
-  const csp = buildCspHeader(isProduction);
+export const NO_INDEX = 'noindex, nofollow';
 
+export function applySecurityHeaders(headers: Headers, url: URL, isProduction: boolean): void {
+  headers.set('Content-Security-Policy', buildCspHeader(isProduction));
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'no-referrer');
+  headers.set('Permissions-Policy', PERMISSIONS_POLICY);
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+
+  if (isProduction || url.protocol === 'https:') {
+    headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  }
+}
+
+export function securityHeadersMiddleware(isProduction: boolean): MiddlewareHandler {
   return async (c, next) => {
     await next();
 
     const headers = c.res.headers;
-    headers.set('Content-Security-Policy', csp);
-    headers.set('X-Content-Type-Options', 'nosniff');
-    headers.set('X-Frame-Options', 'DENY');
-    headers.set('Referrer-Policy', 'no-referrer');
-    headers.set('Permissions-Policy', PERMISSIONS_POLICY);
-    headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-    headers.set('Cross-Origin-Resource-Policy', 'same-origin');
-
     const url = new URL(c.req.url);
-    if (isProduction || url.protocol === 'https:') {
-      headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
-    }
+    applySecurityHeaders(headers, url, isProduction);
 
-    if (url.pathname.startsWith('/api/')) {
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       headers.set('Cache-Control', 'no-store, max-age=0');
       headers.set('Pragma', 'no-cache');
-      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      headers.set('X-Robots-Tag', NO_INDEX);
     }
   };
 }

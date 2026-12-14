@@ -75,8 +75,14 @@ curl -i https://<your-staging-domain>/api/v1/health
 - [ ] Verify response headers (`Content-Security-Policy`, `Strict-Transport-Security`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`)
 - [ ] Verify Cron Trigger (`*/15 * * * *`) appears active in Cloudflare Workers Dashboard -> Triggers
 
-## 6. Free-Tier Alignment Notes
+## 6. Verify Site Metadata
 
-- **Cloudflare Workers Static Assets**: Static SPA assets are served without consuming Worker CPU quota except for `/api/*` (`run_worker_first: ["/api/*"]`).
+- On production, check `robots.txt` for the allowlist and sitemap URL. Verify that the home, About, Privacy, Security, and Terms pages have neither a robots meta tag nor an `X-Robots-Tag` header. Check that the sitemap lists exactly those pages.
+- Verify `X-Robots-Tag: noindex, nofollow` on a note, an API response, the Report page, and `openapi.json`. On staging, verify the same header on official pages and static files, and confirm `robots.txt` disallows all crawling.
+- Before the `Expires` date in `apps/web/public/.well-known/security.txt`, verify the security reporting contact, set a new UTC expiry less than a year from publication, and redeploy. Check the public file after deployment.
+
+## 7. Free-Tier Alignment Notes
+
+- **Cloudflare Workers Static Assets**: Production serves static assets directly except for API routes, the five official pages, and `robots.txt`. Staging runs the Worker first for every request to enforce its indexing policy.
 - **Cloudflare Native Rate Limiting**: Uses `period: 60` (the platform-supported 10s/60s period) combined with the Worker's sliding-window hourly guard.
 - **Neon Storage Guard**: Default `MAX_TOTAL_STORAGE_BYTES=419430400` (~400 MiB) provides a safety margin under Neon's 512 MiB free-tier storage limit.

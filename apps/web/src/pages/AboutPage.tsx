@@ -25,7 +25,7 @@ export function AboutPage() {
             </li>
             <li>
               <strong>No tracking:</strong> Zero analytics, ads, tracking cookies, third-party
-              fonts, or search-engine indexing.
+              fonts, or search-engine indexing of user notes.
             </li>
             <li>
               <strong>Just text:</strong> Plain Text, GitHub Flavored Markdown (with raw HTML and

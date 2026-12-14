@@ -1,0 +1,13 @@
+# Scripta
+
+> Scripta is an open-source service for sharing text and keeping notes at a URL without an account.
+
+Key Mode encrypts notes in the browser with a randomly generated key. Password Mode encrypts notes in the browser with a key derived via Argon2id. Public Mode encrypts notes on the server and lets anyone with the link read them. A separate management token authorizes edits and deletion.
+
+## Official pages
+
+- [Home](https://scripta.mksdr.bid/)
+- [About](https://scripta.mksdr.bid/about)
+- [Privacy](https://scripta.mksdr.bid/privacy)
+- [Security](https://scripta.mksdr.bid/security)
+- [Terms](https://scripta.mksdr.bid/terms)
