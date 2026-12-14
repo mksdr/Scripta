@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ARGON2ID_V1_DEFAULT, MAX_REQUEST_BODY_BYTES, type NotePayload } from '@scripta/protocol';
 import {
   decryptKeyModeNote,
@@ -112,6 +112,39 @@ describe('Integration — Scripta API + PostgreSQL Migrations (PGlite)', () => {
     const rejectedSlug = slugs[results.findIndex((result) => !result.ok)]!;
     expect((await update(successfulSlug, 2, 'now smaller')).status).toBe(200);
     expect((await update(rejectedSlug, 1, 'a'.repeat(320))).status).toBe(200);
+  });
+
+  it('keeps operator takedowns atomic under the note creation lock', async () => {
+    const { app, notesService } = buildTestServer();
+    const owner = await generateManagementToken();
+    const slug = 'operator-block';
+    const create = () =>
+      app.request('/api/v1/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug,
+          encryptionMode: 'public',
+          expiresIn: '30d',
+          managementTokenHash: owner.tokenHash,
+          payload: SAMPLE_PAYLOAD,
+        }),
+      });
+    expect((await create()).status).toBe(201);
+
+    // A failed tombstone write must roll back the deletion.
+    await pg.client.exec(
+      "ALTER TABLE slug_tombstones ADD CONSTRAINT reject_removal CHECK (reason <> 'removed')",
+    );
+    await expect(notesService.removeNoteByOperator(slug)).rejects.toThrow();
+    expect((await app.request(`/api/v1/notes/${slug}`)).status).toBe(200);
+    await pg.client.exec('ALTER TABLE slug_tombstones DROP CONSTRAINT reject_removal');
+
+    const lock = vi.spyOn(pg.db, 'withNotesWriteLock');
+    expect(await notesService.removeNoteByOperator(slug)).toEqual({ removed: true });
+    expect(lock).toHaveBeenCalledTimes(1);
+    expect(await notesService.removeNoteByOperator(slug)).toEqual({ removed: false });
+    expect((await create()).status).toBe(409);
   });
 
   it('blocks a pending create when deletion starts the slug cooldown', async () => {

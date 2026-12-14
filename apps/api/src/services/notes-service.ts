@@ -892,29 +892,23 @@ export class NotesService {
     const nowDate = this.now();
     const reusableAfter = new Date(nowDate.getTime() + cooldownDays * 86_400 * 1_000);
 
-    const deleted = await this.db
-      .delete(notes)
-      .where(eq(notes.slug, slug))
-      .returning({ id: notes.id });
-    await this.db
-      .insert(slugTombstones)
-      .values({
-        slug,
-        reason: 'removed',
-        deletedTokenHash: null,
-        createdAt: nowDate,
-        reusableAfter,
-      })
-      .onConflictDoUpdate({
-        target: slugTombstones.slug,
-        set: {
-          reason: 'removed',
-          deletedTokenHash: null,
-          createdAt: nowDate,
-          reusableAfter,
-        },
-      });
+    const result = await this.db.withNotesWriteLock((db) =>
+      db.execute(sql`
+        WITH deleted AS (
+          DELETE FROM notes WHERE slug = ${slug}
+          RETURNING slug
+        )
+        INSERT INTO slug_tombstones (slug, reason, deleted_token_hash, created_at, reusable_after)
+        VALUES (${slug}, 'removed', NULL, ${nowDate.toISOString()}::timestamptz, ${reusableAfter.toISOString()}::timestamptz)
+        ON CONFLICT (slug) DO UPDATE SET
+          reason = EXCLUDED.reason,
+          deleted_token_hash = EXCLUDED.deleted_token_hash,
+          created_at = EXCLUDED.created_at,
+          reusable_after = EXCLUDED.reusable_after
+        RETURNING EXISTS (SELECT 1 FROM deleted) AS removed
+      `),
+    );
 
-    return { removed: deleted.length > 0 };
+    return { removed: result.rows[0]?.removed === true };
   }
 }
