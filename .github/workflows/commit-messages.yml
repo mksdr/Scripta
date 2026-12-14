@@ -33,13 +33,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Lint pull request commits
+      - name: Lint pull request title and commits
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           commits=$(git rev-list --reverse --no-merges "$BASE_SHA..$HEAD_SHA")
           failed=0
+          if ! printf '%s\n' "$PR_TITLE" | pnpm exec commitlint; then
+            printf 'Invalid pull request title\n'
+            failed=1
+          fi
           for commit in $commits; do
             if ! git show --no-patch --format=%B "$commit" | pnpm exec commitlint; then
               printf 'Invalid commit message in %s\n' "$commit"

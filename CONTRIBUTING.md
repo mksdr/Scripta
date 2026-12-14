@@ -16,7 +16,11 @@ commit in your pull request. The scope is optional.
 - `docs: explain note export` and `chore: update CI dependencies` describe changes
   that do not trigger a release by themselves.
 
-The **Conventional Commits** check reports the SHA of each non-merge commit with
-an invalid message. Update the reported messages and push the corrected branch.
-In the PR description, summarize what changed, how you verified it, and any
-migration steps users need for a breaking change.
+Use the same format for the PR title because GitHub uses it as the default squash
+commit title. Reflect the change with the largest version bump in the PR title.
+Use `!` for a breaking change, `feat` for a new feature, or `fix` for a bug fix.
+
+The **Conventional Commits** check reports an invalid PR title and the SHA of each
+non-merge commit with an invalid message. Edit the title or push the corrected
+commits to rerun the check. In the PR description, summarize what changed, how
+you verified it, and any migration steps users need for a breaking change.
