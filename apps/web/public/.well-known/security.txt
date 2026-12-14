@@ -1,4 +1,4 @@
-Contact: mailto:me@mksdr.bid
+Contact: mailto:scripta@mksdr.bid
 Expires: 2027-12-01T00:00:00Z
 Preferred-Languages: en
 Canonical: https://scripta.mksdr.bid/.well-known/security.txt

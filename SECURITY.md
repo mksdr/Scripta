@@ -12,7 +12,7 @@ Security is Scripta's highest priority. This document outlines our security desi
 
 Please **do not** open public GitHub issues for suspected security vulnerabilities.
 
-Report vulnerabilities privately by emailing the maintainer at [me@mksdr.bid](mailto:me@mksdr.bid). Include:
+Report vulnerabilities privately by emailing the maintainer at [scripta@mksdr.bid](mailto:scripta@mksdr.bid). Include:
 
 - A clear description of the vulnerability and impact
 - Reproduction steps or proof-of-concept
