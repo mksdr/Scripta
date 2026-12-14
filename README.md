@@ -1,5 +1,7 @@
 # Scripta
 
+English | [한국어](README.ko.md)
+
 **Your words, your keys.**
 
 Scripta is an open-source, privacy-first, URL-based text sharing and note service. It combines the clean URL-as-notepad ergonomics of ProtectedText and Rentry with strong, auditable client-side cryptography inspired by PrivateBin—without accounts, tracking, or unnecessary bloat.
