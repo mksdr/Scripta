@@ -1,5 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
-  <rect width="32" height="32" rx="7" fill="#111827"/>
-  <path d="M9 11.5h14M9 16h10M9 20.5h7" stroke="#f9fafb" stroke-width="2.2" stroke-linecap="round"/>
-  <circle cx="22.5" cy="20.5" r="2.75" stroke="#38bdf8" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <path
+      id="document"
+      fill-rule="evenodd"
+      d="M17 6h30a8 8 0 0 1 8 8v22H45a11 11 0 0 0-11 11v11H17a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8Z
+         M21 20a3 3 0 0 0 0 6h22a3 3 0 0 0 0-6H21Z
+         M21 32a3 3 0 0 0 0 6h11a3 3 0 0 0 0-6H21Z"
+    />
+    <path id="fold" d="M45 40h9.4L38 56.4V47a7 7 0 0 1 7-7Z"/>
+
+    <linearGradient id="coral" x1="13" y1="5" x2="50" y2="57" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F87C65"/>
+      <stop offset=".35" stop-color="#E75E4C"/>
+      <stop offset=".7" stop-color="#D34B3B"/>
+      <stop offset="1" stop-color="#B6322C"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="40" y1="40" x2="49" y2="53" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD0C4" stop-opacity=".77"/>
+      <stop offset=".47" stop-color="#F88F7B" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#E85C49" stop-opacity=".9"/>
+    </linearGradient>
+    <radialGradient id="frost" cx="41" cy="41" r="10" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF8F4" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#FFF8F4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="39" y1="39" x2="50" y2="53" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF" stop-opacity=".98"/>
+      <stop offset=".45" stop-color="#FFE4DD" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#B6322C" stop-opacity=".34"/>
+    </linearGradient>
+    <clipPath id="fold-edge"><use href="#fold"/></clipPath>
+    <filter id="ambient" x="0" y="0" width="64" height="64" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="2.45"/>
+    </filter>
+  </defs>
+
+  <rect width="64" height="64" fill="#FFF"/>
+  <g fill="#8D342B" opacity=".19" filter="url(#ambient)">
+    <use href="#document" transform="translate(0 2.3)"/>
+    <use href="#fold" transform="translate(0 2.3)"/>
+  </g>
+  <use href="#document" fill="url(#coral)"/>
+  <use href="#fold" fill="url(#glass)"/>
+  <use href="#fold" fill="url(#frost)"/>
+  <use href="#fold" fill="none" stroke="url(#rim)" stroke-width="1.5" clip-path="url(#fold-edge)"/>
 </svg>
