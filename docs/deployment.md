@@ -50,7 +50,39 @@ pnpm --filter @scripta/api exec wrangler secret put PUBLIC_ENCRYPTION_KEYS --env
 
 Optionally configure `ALLOWED_ORIGIN` in `wrangler.jsonc` under the environment's `vars` if deploying under a custom domain (by default, same-origin requests are automatically permitted and arbitrary cross-origin requests are blocked).
 
-## 5. Build and Deploy
+## 5. GitHub Actions CI/CD Automation
+
+Scripta provides two deployment workflows backed by a shared composite action ([.github/actions/deploy-cloudflare-neon/action.yml](../.github/actions/deploy-cloudflare-neon/action.yml)) to automate Neon PostgreSQL migrations and Cloudflare Workers deployments:
+
+| Workflow                                                            | Trigger                                                                               | Flow                                                                                                                                                                                         |
+| :------------------------------------------------------------------ | :------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [deploy-staging.yml](../.github/workflows/deploy-staging.yml)       | Successful `CI` run on a `main` push (`workflow_run`) or manual (`workflow_dispatch`) | Build & bundle security checks -> `staging` Neon `pnpm db:migrate` -> deploy `scripta-staging` -> verify health, security headers, and crawl policy                                          |
+| [deploy-production.yml](../.github/workflows/deploy-production.yml) | Published GitHub Release (`release: published`) or manual (`workflow_dispatch`)       | Full `CI` verification (`workflow_call`) -> `production` environment approval gate -> `production` Neon migration -> deploy `scripta-production` -> verify health, headers, and crawl policy |
+
+### Configure GitHub Environments
+
+Create separate `staging` and `production` environments under **Settings -> Environments**:
+
+- **`staging` environment**:
+  - **Deployment branches and tags**: Restrict to the `main` branch.
+- **`production` environment**:
+  - **Required reviewers**: Enable manual approval before production migrations and deployments execute.
+  - **Deployment branches and tags**: Restrict to `v*` tags (and `main` if manual deployments from `main` are needed).
+
+Configure the following secrets **per environment** under **Environment secrets** (never store `DATABASE_URL` as a shared repository secret):
+
+| Secret / Variable         | Scope              | Description                                                                                                                                                                                            |
+| :------------------------ | :----------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`            | Environment secret | Environment-specific Neon PostgreSQL connection string (`?sslmode=require`). Used exclusively for `pnpm db:migrate`; Neon recommends a **direct (unpooled)** connection string for Drizzle migrations. |
+| `CLOUDFLARE_API_TOKEN`    | Environment secret | Least-privilege Cloudflare API token (`Account > Workers Scripts: Edit`, `Account > Account Settings: Read`, `Zone > Workers Routes: Edit` for the custom domain zone, `User > User Details: Read`).   |
+| `CLOUDFLARE_ACCOUNT_ID`   | Environment secret | Cloudflare Account ID.                                                                                                                                                                                 |
+| `DEPLOY_URL` _(optional)_ | Environment var    | Optional explicit base URL override for post-deploy verification (auto-detected from Wrangler deploy output when omitted; defaults to `https://scripta.mksdr.bid` for production).                     |
+
+> **Runtime Secret Separation**: `PUBLIC_ENCRYPTION_KEYS` and the Worker runtime `DATABASE_URL` remain managed directly in Cloudflare Workers Secrets (Section 4) and are never stored in GitHub Secrets. `wrangler deploy` preserves existing Workers Secrets that are not declared in `wrangler.jsonc` `vars`.
+>
+> **Release Please Auto-Trigger Note**: GitHub Actions does not trigger downstream `release` workflows for releases created with the default `GITHUB_TOKEN`. Configure `vars.RELEASE_APP_CLIENT_ID` and `secrets.RELEASE_APP_PRIVATE_KEY` (used by [release.yml](../.github/workflows/release.yml)) to automatically trigger `deploy-production.yml` on published releases. Without them, run **Actions -> Deploy Production -> Run workflow** manually against the published `v*` tag.
+
+## 6. Manual Build and Deploy
 
 ### Staging Rollout
 
@@ -75,13 +107,13 @@ curl -i https://<your-staging-domain>/api/v1/health
 - [ ] Verify response headers (`Content-Security-Policy`, `Strict-Transport-Security`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`)
 - [ ] Verify Cron Trigger (`*/15 * * * *`) appears active in Cloudflare Workers Dashboard -> Triggers
 
-## 6. Verify Site Metadata
+## 7. Verify Site Metadata
 
 - On production, check `robots.txt` for the allowlist and sitemap URL. Verify that the home, About, Privacy, Security, and Terms pages have neither a robots meta tag nor an `X-Robots-Tag` header. Check that the sitemap lists exactly those pages.
 - Verify `X-Robots-Tag: noindex, nofollow` on a note, an API response, the Report page, and `openapi.json`. On staging, verify the same header on official pages and static files, and confirm `robots.txt` disallows all crawling.
 - Before the `Expires` date in `apps/web/public/.well-known/security.txt`, verify the security reporting contact, set a new UTC expiry less than a year from publication, and redeploy. Check the public file after deployment.
 
-## 7. Free-Tier Alignment Notes
+## 8. Free-Tier Alignment Notes
 
 - **Cloudflare Workers Static Assets**: Production serves static assets directly except for API routes, the five official pages, and `robots.txt`. Staging runs the Worker first for every request to enforce its indexing policy.
 - **Cloudflare Native Rate Limiting**: Uses `period: 60` (the platform-supported 10s/60s period) combined with the Worker's sliding-window hourly guard.
