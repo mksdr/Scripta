@@ -262,7 +262,7 @@ importers:
         version: 4.6.7
     devDependencies:
       '@cloudflare/workers-types':
-        specifier: ^4.20250321.0
+        specifier: ^4.20260702.1
         version: 4.20260702.1
       '@electric-sql/pglite':
         specifier: ^0.3.0
