@@ -1,0 +1,348 @@
+name: Deploy Cloudflare Worker and Migrate Neon
+description: Builds Scripta, verifies bundle security, applies Neon Drizzle migrations, deploys the Cloudflare Worker, and validates health, security headers, and crawl policy.
+
+inputs:
+  environment:
+    description: Target Wrangler and GitHub environment ('staging' or 'production')
+    required: true
+  deploy-url:
+    description: Optional explicit base URL override (for example from vars.DEPLOY_URL)
+    required: false
+    default: ''
+  default-url:
+    description: Optional fallback base URL if Wrangler output does not include a routable URL
+    required: false
+    default: ''
+
+outputs:
+  url:
+    description: Resolved deployed Worker URL
+    value: ${{ steps.wrangler-deploy.outputs.url }}
+  version-id:
+    description: Cloudflare Worker version ID
+    value: ${{ steps.wrangler-deploy.outputs.version-id }}
+
+runs:
+  using: composite
+  steps:
+    - name: Validate deployment inputs and secrets
+      shell: bash
+      env:
+        TARGET_ENV: ${{ inputs.environment }}
+      run: |
+        set -euo pipefail
+
+        if [[ "$TARGET_ENV" != "staging" && "$TARGET_ENV" != "production" ]]; then
+          echo "::error::Invalid environment '$TARGET_ENV'. Expected 'staging' or 'production'."
+          exit 1
+        fi
+
+        missing=()
+        [[ -z "${DATABASE_URL:-}" ]] && missing+=("DATABASE_URL")
+        [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]] && missing+=("CLOUDFLARE_API_TOKEN")
+        [[ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]] && missing+=("CLOUDFLARE_ACCOUNT_ID")
+
+        if (( ${#missing[@]} > 0 )); then
+          echo "::error::Missing required GitHub secrets for '$TARGET_ENV': ${missing[*]}."
+          echo "Configure them under Settings > Environments > $TARGET_ENV (never share DATABASE_URL across environments)."
+          exit 1
+        fi
+
+        if [[ "$DATABASE_URL" == *"-pooler."* ]]; then
+          echo "::notice::DATABASE_URL appears to use a Neon pooled endpoint (-pooler). Neon recommends a direct (unpooled) connection string for drizzle-kit migrations."
+        fi
+
+    - name: Production build and Worker bundle check
+      shell: bash
+      run: pnpm build
+
+    - name: Verify frontend bundle isolation and security checks
+      shell: bash
+      run: pnpm test:security
+
+    - name: Apply Neon PostgreSQL migrations
+      shell: bash
+      run: pnpm db:migrate
+
+    - name: Deploy Cloudflare Worker and Static Assets
+      id: wrangler-deploy
+      shell: bash
+      env:
+        TARGET_ENV: ${{ inputs.environment }}
+        DEPLOY_URL_OVERRIDE: ${{ inputs.deploy-url }}
+        DEFAULT_DEPLOY_URL: ${{ inputs.default-url }}
+        WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-${{ inputs.environment }}-output.ndjson
+      run: |
+        set -euo pipefail
+
+        rm -f "$WRANGLER_OUTPUT_FILE_PATH"
+        pnpm --filter @scripta/api exec wrangler deploy --env "$TARGET_ENV"
+
+        node --input-type=module <<'EOF'
+        import fs from 'node:fs';
+
+        const outputFile = process.env.WRANGLER_OUTPUT_FILE_PATH;
+        const githubOutput = process.env.GITHUB_OUTPUT;
+        const overrideUrl = (process.env.DEPLOY_URL_OVERRIDE ?? '').trim();
+        const defaultUrl = (process.env.DEFAULT_DEPLOY_URL ?? '').trim();
+
+        let workerName = '';
+        let versionId = '';
+        let targets = [];
+
+        if (outputFile && fs.existsSync(outputFile)) {
+          const lines = fs
+            .readFileSync(outputFile, 'utf8')
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean);
+
+          for (const line of lines) {
+            try {
+              const entry = JSON.parse(line);
+              if (entry.type === 'deploy') {
+                workerName = typeof entry.worker_name === 'string' ? entry.worker_name : '';
+                versionId = typeof entry.version_id === 'string' ? entry.version_id : '';
+                targets = Array.isArray(entry.targets) ? entry.targets : [];
+              }
+            } catch {
+              // Ignore non-JSON lines if any
+            }
+          }
+        }
+
+        function normalizeTargetUrl(raw) {
+          if (typeof raw !== 'string') return null;
+          const cleaned = raw.trim().replace(/\s+\(custom domain\)$/i, '');
+          if (!cleaned || cleaned.startsWith('schedule:') || /[\s*]/.test(cleaned)) {
+            return null;
+          }
+          const withScheme = /^https?:\/\//i.test(cleaned)
+            ? cleaned
+            : /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$/.test(cleaned)
+              ? `https://${cleaned}`
+              : null;
+          if (!withScheme) return null;
+          try {
+            const parsed = new URL(withScheme);
+            if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+            return parsed.origin;
+          } catch {
+            return null;
+          }
+        }
+
+        const candidateUrls = targets.map(normalizeTargetUrl).filter(Boolean);
+        const preferredTargetUrl =
+          candidateUrls.find((candidate) => !new URL(candidate).hostname.endsWith('.workers.dev')) ??
+          candidateUrls[0] ??
+          '';
+
+        const rawResolvedUrl = overrideUrl || preferredTargetUrl || defaultUrl;
+        const resolvedUrl = normalizeTargetUrl(rawResolvedUrl);
+
+        if (!resolvedUrl) {
+          console.error(
+            '::error::Could not determine deployed Worker URL from Wrangler output. Set the DEPLOY_URL variable on the GitHub Environment.',
+          );
+          process.exit(1);
+        }
+
+        const sanitize = (value) => String(value ?? '').replace(/[\r\n]+/g, ' ').trim();
+        fs.appendFileSync(
+          githubOutput,
+          [
+            `url=${sanitize(resolvedUrl)}`,
+            `version-id=${sanitize(versionId)}`,
+            `worker-name=${sanitize(workerName)}`,
+          ].join('\n') + '\n',
+        );
+        console.log(`Resolved deployment URL: ${resolvedUrl}`);
+        EOF
+
+    - name: Verify deployed health, security headers, and crawl policy
+      shell: bash
+      env:
+        TARGET_ENV: ${{ inputs.environment }}
+        DEPLOYED_URL: ${{ steps.wrangler-deploy.outputs.url }}
+        WORKER_NAME: ${{ steps.wrangler-deploy.outputs.worker-name }}
+        VERSION_ID: ${{ steps.wrangler-deploy.outputs.version-id }}
+      run: |
+        set -euo pipefail
+
+        node --input-type=module <<'EOF'
+        import { execFileSync } from 'node:child_process';
+        import fs from 'node:fs';
+
+        const targetEnv = process.env.TARGET_ENV;
+        const baseUrl = process.env.DEPLOYED_URL;
+        const workerName = process.env.WORKER_NAME || `scripta-${targetEnv}`;
+        const versionId = process.env.VERSION_ID || 'unknown';
+        let commitSha = process.env.GITHUB_SHA || 'unknown';
+        try {
+          commitSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+        } catch {
+          // Fall back to GITHUB_SHA if git metadata is unavailable
+        }
+        const stepSummaryPath = process.env.GITHUB_STEP_SUMMARY;
+        const officialProductionOrigin = 'https://scripta.mksdr.bid';
+
+        const maxAttempts = 12;
+        const retryDelayMs = 5_000;
+        const requestTimeoutMs = 15_000;
+
+        const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+        async function pollHealth() {
+          const healthUrl = `${baseUrl}/api/v1/health`;
+          let lastStatus = null;
+          let lastError = null;
+
+          for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+            try {
+              const response = await fetch(healthUrl, {
+                headers: { Accept: 'application/json' },
+                signal: AbortSignal.timeout(requestTimeoutMs),
+              });
+              lastStatus = response.status;
+              const text = await response.text();
+              let body = null;
+              try {
+                body = JSON.parse(text);
+              } catch {
+                body = null;
+              }
+
+              if (response.status === 200 && body?.status === 'ok' && body?.database === 'ok') {
+                return { response, body };
+              }
+
+              lastError = `HTTP ${response.status} (status=${body?.status ?? 'n/a'}, database=${body?.database ?? 'n/a'})`;
+            } catch (error) {
+              lastError = error instanceof Error ? error.message : String(error);
+            }
+
+            if (attempt < maxAttempts) {
+              console.log(
+                `Health check attempt ${attempt}/${maxAttempts} failed (${lastError}). Retrying in ${retryDelayMs / 1000}s...`,
+              );
+              await sleep(retryDelayMs);
+            }
+          }
+
+          console.error(`::error::Health check failed at ${healthUrl} after ${maxAttempts} attempts: ${lastError}`);
+          if (lastStatus === 500 || lastStatus === 503) {
+            console.error(
+              `::error::Verify Cloudflare Workers Secrets (DATABASE_URL and PUBLIC_ENCRYPTION_KEYS) for '${targetEnv}' and confirm the Neon branch is reachable.`,
+            );
+          }
+          process.exit(1);
+        }
+
+        function assertHeader(headers, name, check, description) {
+          const value = headers.get(name);
+          if (!check(value)) {
+            throw new Error(`Header '${name}' check failed (${description}). Received: ${JSON.stringify(value)}`);
+          }
+        }
+
+        const { response: healthRes, body: healthBody } = await pollHealth();
+        const healthHeaders = healthRes.headers;
+
+        assertHeader(
+          healthHeaders,
+          'content-security-policy',
+          (v) =>
+            Boolean(v) &&
+            v.includes("default-src 'none'") &&
+            (targetEnv !== 'production' || v.includes('upgrade-insecure-requests')),
+          targetEnv === 'production'
+            ? 'must include default-src none and upgrade-insecure-requests'
+            : 'must include default-src none',
+        );
+        if (baseUrl.startsWith('https://')) {
+          assertHeader(
+            healthHeaders,
+            'strict-transport-security',
+            (v) => Boolean(v) && v.includes('max-age='),
+            'must include max-age',
+          );
+        }
+        assertHeader(healthHeaders, 'referrer-policy', (v) => v === 'no-referrer', 'must be no-referrer');
+        assertHeader(healthHeaders, 'x-frame-options', (v) => v === 'DENY', 'must be DENY');
+        assertHeader(healthHeaders, 'x-content-type-options', (v) => v === 'nosniff', 'must be nosniff');
+        assertHeader(healthHeaders, 'x-robots-tag', (v) => v === 'noindex, nofollow', 'must be noindex, nofollow');
+        assertHeader(
+          healthHeaders,
+          'cache-control',
+          (v) => Boolean(v) && v.includes('no-store'),
+          'must include no-store',
+        );
+
+        const robotsRes = await fetch(`${baseUrl}/robots.txt`, {
+          signal: AbortSignal.timeout(requestTimeoutMs),
+        });
+        if (robotsRes.status !== 200) {
+          throw new Error(`Expected 200 from ${baseUrl}/robots.txt, received HTTP ${robotsRes.status}`);
+        }
+        assertHeader(
+          robotsRes.headers,
+          'x-robots-tag',
+          (v) => v === 'noindex, nofollow',
+          'robots.txt must set X-Robots-Tag: noindex, nofollow',
+        );
+        const robotsText = await robotsRes.text();
+        if (targetEnv === 'staging') {
+          if (!robotsText.includes('Disallow: /') || robotsText.includes('Sitemap:')) {
+            throw new Error('Staging robots.txt must disallow all crawling and omit Sitemap.');
+          }
+        } else if (targetEnv === 'production' && baseUrl === officialProductionOrigin) {
+          if (!robotsText.includes(`Sitemap: ${officialProductionOrigin}/sitemap.xml`)) {
+            throw new Error('Production robots.txt must advertise the official sitemap URL.');
+          }
+        }
+
+        const homeRes = await fetch(`${baseUrl}/`, {
+          signal: AbortSignal.timeout(requestTimeoutMs),
+        });
+        if (homeRes.status !== 200) {
+          throw new Error(`Expected 200 from ${baseUrl}/, received HTTP ${homeRes.status}`);
+        }
+        if (targetEnv === 'staging') {
+          assertHeader(
+            homeRes.headers,
+            'x-robots-tag',
+            (v) => v === 'noindex, nofollow',
+            'staging home page must set X-Robots-Tag: noindex, nofollow',
+          );
+        } else if (targetEnv === 'production' && baseUrl === officialProductionOrigin) {
+          assertHeader(
+            homeRes.headers,
+            'x-robots-tag',
+            (v) => v === null,
+            'production official home page must not set X-Robots-Tag',
+          );
+        }
+
+        console.log(
+          `Deployment verified (${targetEnv}): health=${healthBody.status}, database=${healthBody.database}, readOnly=${Boolean(healthBody.readOnly)}`,
+        );
+
+        if (stepSummaryPath) {
+          const summary = [
+            `### Cloudflare & Neon Deployment Summary (${targetEnv})`,
+            '',
+            '| Field | Value |',
+            '| :--- | :--- |',
+            `| Environment | \`${targetEnv}\` |`,
+            `| Worker | \`${workerName}\` |`,
+            `| Version ID | \`${versionId}\` |`,
+            `| URL | ${baseUrl} |`,
+            `| Commit | \`${commitSha}\` |`,
+            `| Health | \`${healthBody.status}\` (database: \`${healthBody.database}\`, readOnly: \`${Boolean(healthBody.readOnly)}\`) |`,
+            `| Security Headers & Crawl Policy | Passed |`,
+            '',
+          ].join('\n');
+          fs.appendFileSync(stepSummaryPath, summary);
+        }
+        EOF
