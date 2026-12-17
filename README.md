@@ -1,5 +1,7 @@
 # Scripta
 
+[![codecov](https://codecov.io/gh/mksdr/Scripta/graph/badge.svg)](https://codecov.io/gh/mksdr/Scripta)
+
 English | [한국어](README.ko.md)
 
 **Your words, your keys.**
@@ -91,6 +93,7 @@ pnpm test:integration # Full REST API + PostgreSQL migration & concurrency tests
 pnpm build            # Production Vite SPA build + Cloudflare Worker dry-run bundle
 pnpm test:security    # Malicious Markdown/XSS, wire confidentiality, bundle secret isolation
 pnpm test:e2e         # Playwright E2E suite (Desktop Chrome + Pixel 7 Mobile Chrome)
+pnpm test:coverage    # Vitest unit + integration + security with V8 coverage (report in coverage/)
 ```
 
 ## Deployment

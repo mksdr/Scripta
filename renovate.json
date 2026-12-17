@@ -27,6 +27,11 @@
       "description": "Group React and Vite tooling",
       "matchPackagePrefixes": ["@vitejs/", "@testing-library/"],
       "groupName": "Frontend Tooling"
+    },
+    {
+      "description": "Group Vitest packages (coverage provider must match the vitest version)",
+      "matchPackageNames": ["vitest", "@vitest/**"],
+      "groupName": "Vitest"
     }
   ]
 }

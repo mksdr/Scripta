@@ -1,5 +1,7 @@
 # Scripta
 
+[![codecov](https://codecov.io/gh/mksdr/Scripta/graph/badge.svg)](https://codecov.io/gh/mksdr/Scripta)
+
 [English](README.md) | 한국어
 
 **당신의 글, 당신의 키.**
@@ -91,6 +93,7 @@ pnpm test:integration # 전체 REST API + PostgreSQL 마이그레이션 및 동�
 pnpm build            # 프로덕션 Vite SPA 빌드 + Cloudflare Worker 드라이런 번들
 pnpm test:security    # 악성 Markdown/XSS, 전송 기밀성, 번들 비밀 격리 검사
 pnpm test:e2e         # Playwright E2E 스위트 (데스크톱 Chrome + Pixel 7 모바일 Chrome)
+pnpm test:coverage    # Vitest 유닛 + 통합 + 보안 테스트 V8 커버리지 측정 (coverage/에 리포트 생성)
 ```
 
 ## 배포

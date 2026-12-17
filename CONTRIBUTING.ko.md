@@ -2,6 +2,10 @@
 
 Scripta를 실행하려면 [로컬 개발 설정](README.ko.md#빠른-시작-로컬-개발)을 따르세요. `main` 브랜치로 Pull Request를 열기 전에 [변경 사항과 관련된 검증 항목](README.ko.md#테스트-및-검증)을 실행해야 합니다.
 
+## 테스트 커버리지
+
+로컬에서 Vitest `unit`, `integration`, `security` 프로젝트의 커버리지를 측정하려면 `pnpm test:coverage`를 실행하세요. `coverage/index.html`을 열면 리포트를 확인할 수 있습니다. CI는 각 프로젝트의 커버리지를 별도 플래그로 [Codecov](https://codecov.io/gh/mksdr/Scripta)에 업로드하고, Codecov는 커버리지가 바뀐 Pull Request에 코멘트를 남깁니다. 변경한 코드는 테스트로 커버해 주세요. Codecov의 패치(patch) 커버리지 목표는 80%입니다.
+
 ## 커밋 메시지
 
 Pull Request의 각 커밋에는 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) 형식을 사용하세요. 스코프(scope)는 선택 사항입니다.
