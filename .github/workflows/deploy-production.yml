@@ -19,6 +19,11 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.release.draft == false && github.event.release.prerelease == false)
     uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      # ci.yml requests id-token: write for Codecov OIDC; reusable workflows
+      # cannot exceed the caller's permissions. Uploads are skipped on release.
+      id-token: write
 
   deploy:
     name: Migrate Neon & Deploy Production

@@ -19,6 +19,10 @@ jobs:
     name: Format, Lint, Typecheck, Test, Build & Security
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      # Required for Codecov OIDC uploads (no long-lived token).
+      id-token: write
 
     steps:
       - name: Checkout repository
@@ -48,16 +52,49 @@ jobs:
         run: pnpm typecheck
 
       - name: Unit tests
-        run: pnpm test:unit
+        run: pnpm test:unit --coverage --coverage.reportsDirectory=coverage/unit --coverage.reporter=lcov --coverage.reporter=text-summary
 
       - name: Integration tests
-        run: pnpm test:integration
+        run: pnpm test:integration --coverage --coverage.reportsDirectory=coverage/integration --coverage.reporter=lcov --coverage.reporter=text-summary
 
       - name: Production build
         run: pnpm build
 
       - name: Security checks (XSS, bundle isolation, crypto invariants)
-        run: pnpm test:security
+        run: pnpm test:security --coverage --coverage.reportsDirectory=coverage/security --coverage.reporter=lcov --coverage.reporter=text-summary
+
+      # Uploads only run on direct push/pull_request events. When this workflow is
+      # reused by deploy-production (release), the commit was already reported by
+      # the main-branch push run.
+      - name: Upload unit coverage to Codecov
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v6.0.2
+        with:
+          use_oidc: true
+          files: coverage/unit/lcov.info
+          flags: unit
+          disable_search: true
+          fail_ci_if_error: false
+
+      - name: Upload integration coverage to Codecov
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v6.0.2
+        with:
+          use_oidc: true
+          files: coverage/integration/lcov.info
+          flags: integration
+          disable_search: true
+          fail_ci_if_error: false
+
+      - name: Upload security coverage to Codecov
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v6.0.2
+        with:
+          use_oidc: true
+          files: coverage/security/lcov.info
+          flags: security
+          disable_search: true
+          fail_ci_if_error: false
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium

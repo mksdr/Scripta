@@ -1,0 +1,48 @@
+# Codecov configuration — https://docs.codecov.com/docs/codecov-yaml
+# Validate with: curl --data-binary @codecov.yml https://codecov.io/validate
+
+coverage:
+  status:
+    # Both checks start as informational while the baseline is established.
+    # Remove `informational: true` to make them blocking.
+    project:
+      default:
+        target: auto
+        threshold: 1%
+        informational: true
+    patch:
+      default:
+        target: 80%
+        informational: true
+
+flags:
+  unit:
+    carryforward: false
+  integration:
+    carryforward: false
+  security:
+    carryforward: false
+
+component_management:
+  individual_components:
+    - component_id: api
+      name: api
+      paths:
+        - apps/api/**
+    - component_id: web
+      name: web
+      paths:
+        - apps/web/**
+    - component_id: crypto
+      name: crypto
+      paths:
+        - packages/crypto/**
+    - component_id: protocol
+      name: protocol
+      paths:
+        - packages/protocol/**
+
+comment:
+  layout: 'header, diff, flags, components, files'
+  behavior: default
+  require_changes: true

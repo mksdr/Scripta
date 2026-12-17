@@ -4,6 +4,14 @@ Follow the [local development setup](README.md#quick-start-local-development) to
 Scripta. Run the [checks relevant to your change](README.md#testing--verification)
 before opening a pull request against `main`.
 
+## Test coverage
+
+Run `pnpm test:coverage` to measure coverage locally across the Vitest `unit`,
+`integration`, and `security` projects. Open `coverage/index.html` to browse the
+report. CI uploads coverage for each project to [Codecov](https://codecov.io/gh/mksdr/Scripta)
+as a separate flag, and Codecov comments on pull requests that change coverage.
+Aim to cover the lines you change; Codecov's patch target is 80%.
+
 ## Commit messages
 
 Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for each
