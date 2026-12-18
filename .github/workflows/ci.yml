@@ -56,6 +56,9 @@ jobs:
       - name: Unit tests
         run: pnpm test:unit --coverage --coverage.reportsDirectory=coverage/unit --coverage.reporter=lcov --coverage.reporter=text-summary
 
+      - name: Web tests
+        run: pnpm test:web --coverage --coverage.reportsDirectory=coverage/web --coverage.reporter=lcov --coverage.reporter=text-summary
+
       - name: Integration tests
         run: pnpm test:integration --coverage --coverage.reportsDirectory=coverage/integration --coverage.reporter=lcov --coverage.reporter=text-summary
 
@@ -75,6 +78,16 @@ jobs:
           use_oidc: true
           files: coverage/unit/lcov.info
           flags: unit
+          disable_search: true
+          fail_ci_if_error: false
+
+      - name: Upload web coverage to Codecov
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v6.0.2
+        with:
+          use_oidc: true
+          files: coverage/web/lcov.info
+          flags: web
           disable_search: true
           fail_ci_if_error: false
 
@@ -98,6 +111,9 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
 
+      - name: Coverage build (web)
+        run: pnpm --filter @scripta/web build:coverage
+
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
@@ -105,6 +121,18 @@ jobs:
         run: pnpm test:e2e
         env:
           CI: 'true'
+          E2E_COVERAGE: '1'
+          SERVE_STATIC_DIR: '../web/dist-coverage'
+
+      - name: Upload E2E coverage to Codecov
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v6.0.2
+        with:
+          use_oidc: true
+          files: coverage/e2e/lcov.info
+          flags: e2e
+          disable_search: true
+          fail_ci_if_error: false
 
       - name: Upload Playwright failure report
         if: failure()

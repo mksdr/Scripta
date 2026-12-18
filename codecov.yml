@@ -3,11 +3,11 @@
 
 coverage:
   status:
-    # Both checks start as informational while the baseline is established.
+    # Both checks stay informational until project coverage reaches 80%.
     # Remove `informational: true` to make them blocking.
     project:
       default:
-        target: auto
+        target: 80%
         threshold: 1%
         informational: true
     patch:
@@ -15,12 +15,26 @@ coverage:
         target: 80%
         informational: true
 
+ignore:
+  - '**/*.d.ts'
+  - 'apps/api/src/dev-server.ts'
+  - 'apps/api/src/db/client.ts'
+  - 'apps/api/src/db/schema.ts'
+  - 'apps/web/src/main.tsx'
+  - 'apps/web/src/i18n/**'
+  - 'packages/*/src/index.ts'
+  - 'packages/crypto/src/core.ts'
+
 flags:
   unit:
+    carryforward: false
+  web:
     carryforward: false
   integration:
     carryforward: false
   security:
+    carryforward: false
+  e2e:
     carryforward: false
 
 component_management:

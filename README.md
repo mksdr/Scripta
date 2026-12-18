@@ -85,15 +85,17 @@ pnpm dev:web
 ## Testing & Verification
 
 ```bash
-pnpm format:check     # Prettier formatting check
-pnpm lint             # ESLint (including strict FE/BE boundary rules)
-pnpm typecheck        # TypeScript strict mode across all workspaces
-pnpm test:unit        # Protocol & crypto unit tests + deterministic protocol v1 test vectors
-pnpm test:integration # Full REST API + PostgreSQL migration & concurrency tests
-pnpm build            # Production Vite SPA build + Cloudflare Worker dry-run bundle
-pnpm test:security    # Malicious Markdown/XSS, wire confidentiality, bundle secret isolation
-pnpm test:e2e         # Playwright E2E suite (Desktop Chrome + Pixel 7 Mobile Chrome)
-pnpm test:coverage    # Vitest unit + integration + security with V8 coverage (report in coverage/)
+pnpm format:check      # Prettier formatting check
+pnpm lint              # ESLint (including strict FE/BE boundary rules)
+pnpm typecheck         # TypeScript strict mode across all workspaces
+pnpm test:unit         # Protocol & crypto unit tests + deterministic protocol v1 test vectors
+pnpm test:web          # Web component & unit tests (Vitest + jsdom + Testing Library)
+pnpm test:integration  # Full REST API + PostgreSQL migration & concurrency tests
+pnpm build             # Production Vite SPA build + Cloudflare Worker dry-run bundle
+pnpm test:security     # Malicious Markdown/XSS, wire confidentiality, bundle secret isolation
+pnpm test:e2e          # Playwright E2E suite (Desktop Chrome + Pixel 7 Mobile Chrome)
+pnpm test:e2e:coverage # Playwright E2E suite against coverage build (report in coverage/e2e/)
+pnpm test:coverage     # Vitest unit + web + integration + security with V8 coverage (coverage/)
 ```
 
 ## Deployment
