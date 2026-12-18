@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2](https://github.com/mksdr/Scripta/compare/v0.2.1...v0.2.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ci:** avoid canceling reusable workflow runs ([#49](https://github.com/mksdr/Scripta/issues/49)) ([826ac3d](https://github.com/mksdr/Scripta/commit/826ac3d3b1ea45d48725fb6dea8cba3ffd23145d))
+* **deps:** update hono and @hono/node-server together ([#55](https://github.com/mksdr/Scripta/issues/55)) ([89200bb](https://github.com/mksdr/Scripta/commit/89200bbae102ff0cae26da1c024a81d2bf00c16a))
+
 ## [0.2.1](https://github.com/mksdr/Scripta/compare/v0.2.0...v0.2.1) (2026-12-17)
 
 
