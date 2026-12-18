@@ -1,6 +1,6 @@
 {
   "name": "scripta",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Scripta — Privacy-first, URL-based, client-side encrypted text sharing and notes. Your words, your keys.",
   "license": "MIT",
