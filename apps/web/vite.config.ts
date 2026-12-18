@@ -5,6 +5,14 @@ import react from '@vitejs/plugin-react';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
+// Use the same repository-relative paths in the page and worker coverage maps.
+function repoRelativeSourcePath(sourcePath: string, sourcemapPath: string): string {
+  return path
+    .relative(repoRoot, path.resolve(path.dirname(sourcemapPath), sourcePath))
+    .split(path.sep)
+    .join('/');
+}
+
 export default defineConfig(({ mode }) => {
   // `vite build --mode coverage` produces a sourcemapped, unminified build in
   // `dist-coverage/` for Playwright E2E coverage so V8 statement/line maps
@@ -27,6 +35,9 @@ export default defineConfig(({ mode }) => {
     },
     worker: {
       format: 'es',
+      rollupOptions: {
+        output: { sourcemapPathTransform: coverage ? repoRelativeSourcePath : undefined },
+      },
     },
     build: {
       target: 'es2022',
@@ -35,15 +46,7 @@ export default defineConfig(({ mode }) => {
       minify: coverage ? false : 'esbuild',
       rollupOptions: {
         output: {
-          // Coverage builds emit repository-relative source paths (for example
-          // `apps/web/src/App.tsx`) so E2E lcov paths line up with Vitest's.
-          sourcemapPathTransform: coverage
-            ? (relativeSourcePath, sourcemapPath) =>
-                path
-                  .relative(repoRoot, path.resolve(path.dirname(sourcemapPath), relativeSourcePath))
-                  .split(path.sep)
-                  .join('/')
-            : undefined,
+          sourcemapPathTransform: coverage ? repoRelativeSourcePath : undefined,
           manualChunks(id) {
             if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
               return 'vendor-react';

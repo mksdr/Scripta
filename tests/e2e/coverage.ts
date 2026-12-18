@@ -44,6 +44,19 @@ function normalizeWebSourcePath(filePath: string): string {
   return index >= 0 ? normalized.slice(index) : normalized;
 }
 
+export function isE2eCoverageAsset(url: string): boolean {
+  try {
+    const { pathname } = new URL(url);
+    return (
+      pathname.startsWith('/assets/') &&
+      pathname.endsWith('.js') &&
+      !pathname.startsWith('/assets/vendor-')
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function createE2eCoverageOptions(): CoverageReportOptions {
   const staticRoot = getStaticRootOnDisk();
 
@@ -53,19 +66,7 @@ export function createE2eCoverageOptions(): CoverageReportOptions {
     outputDir: E2E_COVERAGE_DIR,
     reports: ['lcovonly', 'console-summary'],
     entryFilter(entry) {
-      if (!entry.url) {
-        return false;
-      }
-      try {
-        const { pathname } = new URL(entry.url);
-        return (
-          pathname.startsWith('/assets/') &&
-          pathname.endsWith('.js') &&
-          !pathname.startsWith('/assets/vendor-')
-        );
-      } catch {
-        return false;
-      }
+      return isE2eCoverageAsset(entry.url ?? '');
     },
     sourceFilter: createSourceFilter(),
     sourcePath: normalizeWebSourcePath,

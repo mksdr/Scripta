@@ -22,6 +22,6 @@ describe('SecurityBadge', () => {
     render(<SecurityBadge mode="public" />);
     const badge = screen.getByTestId('security-badge-public');
     expect(badge).toHaveTextContent(en.modes.public);
-    expect(badge).not.toHaveTextContent('E2EE ·');
+    expect(badge).not.toHaveTextContent('E2EE');
   });
 });

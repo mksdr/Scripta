@@ -6,6 +6,7 @@ import {
   type Page,
 } from '@playwright/test';
 import { addE2eCoverage, isE2eCoverageEnabled } from './coverage.ts';
+import { startWorkerCoverage } from './worker-coverage.ts';
 
 interface E2eFixtures {
   readonly coverage: void;
@@ -14,14 +15,6 @@ interface E2eFixtures {
 
 async function startPageCoverage(page: Page): Promise<void> {
   await page.coverage.startJSCoverage({ resetOnNavigation: false });
-}
-
-async function stopAndRecordPageCoverage(page: Page): Promise<void> {
-  if (page.isClosed()) {
-    return;
-  }
-  const entries = await page.coverage.stopJSCoverage();
-  await addE2eCoverage(entries);
 }
 
 function isSameDocumentHashNavigation(currentUrl: string, targetUrl: string): boolean {
@@ -46,21 +39,31 @@ function isSameDocumentHashNavigation(currentUrl: string, targetUrl: string): bo
  * `resetOnNavigation: false`, whereas stopping and restarting coverage before a
  * same-document hash navigation would lose already-parsed script metadata.
  */
-async function instrumentPage(page: Page): Promise<void> {
-  let active = false;
+async function instrumentPage(page: Page): Promise<() => Promise<void>> {
+  const workers = await startWorkerCoverage(page);
+  await startPageCoverage(page);
+  let active = true;
 
-  const flushAndRestart = async (): Promise<void> => {
-    if (!active || page.isClosed() || page.url() === 'about:blank') {
+  const flush = async (): Promise<void> => {
+    if (!active || page.isClosed()) {
       return;
     }
     active = false;
-    await stopAndRecordPageCoverage(page);
+    const [pageEntries, workerEntries] = await Promise.all([
+      page.coverage.stopJSCoverage(),
+      workers.take(),
+    ]);
+    await addE2eCoverage([...pageEntries, ...workerEntries]);
+  };
+
+  const flushAndRestart = async (): Promise<void> => {
+    if (page.url() === 'about:blank') {
+      return;
+    }
+    await flush();
     await startPageCoverage(page);
     active = true;
   };
-
-  await startPageCoverage(page);
-  active = true;
 
   const originalGoto = page.goto.bind(page);
   page.goto = (async (...args: Parameters<Page['goto']>) => {
@@ -75,6 +78,16 @@ async function instrumentPage(page: Page): Promise<void> {
     await flushAndRestart();
     return originalReload(...args);
   }) as Page['reload'];
+
+  return async () => {
+    if (!page.isClosed()) {
+      try {
+        await flush();
+      } finally {
+        await workers.close();
+      }
+    }
+  };
 }
 
 export const test = base.extend<E2eFixtures>({
@@ -85,11 +98,11 @@ export const test = base.extend<E2eFixtures>({
         return;
       }
 
-      await instrumentPage(page);
+      const finishCoverage = await instrumentPage(page);
       try {
         await use();
       } finally {
-        await stopAndRecordPageCoverage(page);
+        await finishCoverage();
       }
     },
     { auto: true },
@@ -98,14 +111,13 @@ export const test = base.extend<E2eFixtures>({
   createContext: async ({ browser, browserName }, use) => {
     const collect = isE2eCoverageEnabled() && browserName === 'chromium';
     const openContexts = new Set<BrowserContext>();
-    const trackedPagesByContext = new Map<BrowserContext, Set<Page>>();
+    const trackedPagesByContext = new Map<BrowserContext, Map<Page, () => Promise<void>>>();
 
     const flushPage = async (context: BrowserContext, page: Page): Promise<void> => {
       const tracked = trackedPagesByContext.get(context);
-      if (!tracked || !tracked.delete(page)) {
-        return;
-      }
-      await stopAndRecordPageCoverage(page);
+      const finishCoverage = tracked?.get(page);
+      tracked?.delete(page);
+      await finishCoverage?.();
     };
 
     const flushContext = async (context: BrowserContext): Promise<void> => {
@@ -113,10 +125,10 @@ export const test = base.extend<E2eFixtures>({
       if (!tracked || tracked.size === 0) {
         return;
       }
-      const pages = [...tracked];
+      const finishers = [...tracked.values()];
       tracked.clear();
-      for (const page of pages) {
-        await stopAndRecordPageCoverage(page);
+      for (const finishCoverage of finishers) {
+        await finishCoverage();
       }
     };
 
@@ -129,14 +141,13 @@ export const test = base.extend<E2eFixtures>({
       });
 
       if (collect) {
-        const trackedPages = new Set<Page>();
+        const trackedPages = new Map<Page, () => Promise<void>>();
         trackedPagesByContext.set(context, trackedPages);
 
         const originalNewPage = context.newPage.bind(context);
         context.newPage = (async () => {
           const page = await originalNewPage();
-          await instrumentPage(page);
-          trackedPages.add(page);
+          trackedPages.set(page, await instrumentPage(page));
 
           const originalPageClose = page.close.bind(page);
           page.close = (async (closeOptions?: Parameters<Page['close']>[0]) => {

@@ -27,7 +27,9 @@ test.describe('Scripta End-to-End Flows', () => {
 
     // Verify viewer, non-E2EE badge, and Share Links panel
     await expect(page.getByTestId('note-viewer')).toBeVisible();
-    await expect(page.getByTestId('security-badge-public')).toContainText('Not E2EE');
+    const publicBadge = page.getByTestId('security-badge-public');
+    await expect(publicBadge).toContainText('Server Encrypted at Rest');
+    await expect(publicBadge).not.toContainText('E2EE');
     await expect(page.getByTestId('note-viewer-title')).toHaveText('Public E2E Note');
     await expect(page.getByTestId('plaintext-viewer')).toContainText(
       'Hello from public plain text note.',

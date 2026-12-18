@@ -42,7 +42,7 @@ export const en = {
   modes: {
     key: 'End-to-End Encrypted (Random Key)',
     password: 'End-to-End Encrypted (Password)',
-    public: 'Public — Server Encrypted at Rest (Not E2EE)',
+    public: 'Public — Server Encrypted at Rest',
   },
   expiration: {
     '1h': '1 hour',
