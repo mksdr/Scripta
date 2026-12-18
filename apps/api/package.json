@@ -16,7 +16,7 @@
     "@scripta/crypto": "workspace:*",
     "@scripta/protocol": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.7.6",
+    "hono": "^4.13.27",
     "zod": "^4.0.0"
   },
   "devDependencies": {
