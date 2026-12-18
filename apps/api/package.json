@@ -16,13 +16,13 @@
     "@scripta/crypto": "workspace:*",
     "@scripta/protocol": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.7.6",
+    "hono": "^4.13.27",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
     "@electric-sql/pglite": "^0.3.0",
-    "@hono/node-server": "^1.14.1",
+    "@hono/node-server": "^2.0.0",
     "drizzle-kit": "^0.31.11",
     "wrangler": "^4.10.0"
   }
