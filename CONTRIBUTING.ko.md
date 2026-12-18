@@ -4,7 +4,7 @@ Scripta를 실행하려면 [로컬 개발 설정](README.ko.md#빠른-시작-로
 
 ## 테스트 커버리지
 
-로컬에서 Vitest `unit`, `integration`, `security` 프로젝트의 커버리지를 측정하려면 `pnpm test:coverage`를 실행하세요. `coverage/index.html`을 열면 리포트를 확인할 수 있습니다. CI는 각 프로젝트의 커버리지를 별도 플래그로 [Codecov](https://codecov.io/gh/mksdr/Scripta)에 업로드하고, Codecov는 커버리지가 바뀐 Pull Request에 코멘트를 남깁니다. 변경한 코드는 테스트로 커버해 주세요. Codecov의 패치(patch) 커버리지 목표는 80%입니다.
+로컬에서 Vitest `unit`, `web`, `integration`, `security` 프로젝트의 커버리지를 측정하려면 `pnpm test:coverage`를 실행하고, `coverage/index.html`에서 리포트를 확인하세요. Playwright E2E 브라우저 커버리지를 측정하려면 `pnpm test:e2e:coverage`를 실행하면 소스맵이 포함된 웹 번들(`apps/web/dist-coverage/`)을 빌드하고 Chromium V8 커버리지를 `coverage/e2e/lcov.info`에 생성합니다. CI는 각 Vitest 프로젝트와 E2E 커버리지를 별도 플래그로 [Codecov](https://codecov.io/gh/mksdr/Scripta)에 업로드하며, Codecov는 커버리지가 바뀐 Pull Request에 코멘트를 남깁니다. 변경한 코드는 테스트로 커버해 주세요. Codecov의 프로젝트 및 패치(patch) 커버리지 목표는 80%입니다.
 
 ## 커밋 메시지
 

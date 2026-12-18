@@ -8,6 +8,7 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      '**/dist-coverage/**',
       '**/node_modules/**',
       '**/coverage/**',
       '**/playwright-report/**',
@@ -69,6 +70,13 @@ export default tseslint.config(
     },
   },
   {
+    // Build-time configuration runs in Node.js and is never bundled into the client.
+    files: ['apps/web/vite.config.ts'],
+    rules: {
+      'no-restricted-imports': 'off',
+    },
+  },
+  {
     files: ['apps/api/**/*.ts'],
     languageOptions: {
       globals: {
@@ -78,7 +86,18 @@ export default tseslint.config(
     },
   },
   {
-    files: ['tests/**/*.ts', '**/*.test.ts', '**/*.test.tsx', 'apps/api/src/dev-server.ts'],
+    files: [
+      'tests/**/*.ts',
+      'tests/**/*.mjs',
+      '**/*.test.ts',
+      '**/*.test.tsx',
+      'apps/api/src/dev-server.ts',
+    ],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
     rules: {
       'no-console': 'off',
     },

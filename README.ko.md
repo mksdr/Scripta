@@ -85,15 +85,17 @@ pnpm dev:web
 ## 테스트 및 검증
 
 ```bash
-pnpm format:check     # Prettier 포맷팅 검사
-pnpm lint             # ESLint (엄격한 FE/BE 경계 규칙 포함)
-pnpm typecheck        # 모든 워크스페이스 TypeScript strict 모드 검사
-pnpm test:unit        # 프로토콜 및 암호화 유닛 테스트 + 결정론적 프로토콜 v1 테스트 벡터
-pnpm test:integration # 전체 REST API + PostgreSQL 마이그레이션 및 동시성 테스트
-pnpm build            # 프로덕션 Vite SPA 빌드 + Cloudflare Worker 드라이런 번들
-pnpm test:security    # 악성 Markdown/XSS, 전송 기밀성, 번들 비밀 격리 검사
-pnpm test:e2e         # Playwright E2E 스위트 (데스크톱 Chrome + Pixel 7 모바일 Chrome)
-pnpm test:coverage    # Vitest 유닛 + 통합 + 보안 테스트 V8 커버리지 측정 (coverage/에 리포트 생성)
+pnpm format:check      # Prettier 포맷팅 검사
+pnpm lint              # ESLint (엄격한 FE/BE 경계 규칙 포함)
+pnpm typecheck         # 모든 워크스페이스 TypeScript strict 모드 검사
+pnpm test:unit         # 프로토콜 및 암호화 유닛 테스트 + 결정론적 프로토콜 v1 테스트 벡터
+pnpm test:web          # 웹 컴포넌트 및 유닛 테스트 (Vitest + jsdom + Testing Library)
+pnpm test:integration  # 전체 REST API + PostgreSQL 마이그레이션 및 동시성 테스트
+pnpm build             # 프로덕션 Vite SPA 빌드 + Cloudflare Worker 드라이런 번들
+pnpm test:security     # 악성 Markdown/XSS, 전송 기밀성, 번들 비밀 격리 검사
+pnpm test:e2e          # Playwright E2E 스위트 (데스크톱 Chrome + Pixel 7 모바일 Chrome)
+pnpm test:e2e:coverage # 커버리지 빌드 대상 Playwright E2E 스위트 (coverage/e2e/에 리포트 생성)
+pnpm test:coverage     # Vitest unit + web + integration + security V8 커버리지 측정 (coverage/)
 ```
 
 ## 배포

@@ -7,10 +7,13 @@ before opening a pull request against `main`.
 ## Test coverage
 
 Run `pnpm test:coverage` to measure coverage locally across the Vitest `unit`,
-`integration`, and `security` projects. Open `coverage/index.html` to browse the
-report. CI uploads coverage for each project to [Codecov](https://codecov.io/gh/mksdr/Scripta)
-as a separate flag, and Codecov comments on pull requests that change coverage.
-Aim to cover the lines you change; Codecov's patch target is 80%.
+`web`, `integration`, and `security` projects, and open `coverage/index.html` to
+browse the report. Run `pnpm test:e2e:coverage` to build the sourcemapped web
+bundle (`apps/web/dist-coverage/`) and collect Chromium V8 coverage from the
+Playwright E2E suite in `coverage/e2e/lcov.info`. CI uploads coverage for each
+project and E2E to [Codecov](https://codecov.io/gh/mksdr/Scripta) as separate
+flags, and Codecov comments on pull requests that change coverage. Aim to cover
+the lines you change; Codecov targets 80% project and patch coverage.
 
 ## Commit messages
 

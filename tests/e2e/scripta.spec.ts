@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 function uniqueSlug(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 10);
@@ -27,7 +27,9 @@ test.describe('Scripta End-to-End Flows', () => {
 
     // Verify viewer, non-E2EE badge, and Share Links panel
     await expect(page.getByTestId('note-viewer')).toBeVisible();
-    await expect(page.getByTestId('security-badge-public')).toContainText('Not E2EE');
+    const publicBadge = page.getByTestId('security-badge-public');
+    await expect(publicBadge).toContainText('Server Encrypted at Rest');
+    await expect(publicBadge).not.toContainText('E2EE');
     await expect(page.getByTestId('note-viewer-title')).toHaveText('Public E2E Note');
     await expect(page.getByTestId('plaintext-viewer')).toContainText(
       'Hello from public plain text note.',
@@ -94,7 +96,7 @@ test.describe('Scripta End-to-End Flows', () => {
 
   test('Key-Protected Note — default E2EE, wire confidentiality, fragment scrubbing, unlock, token rotate, and delete', async ({
     page,
-    browser,
+    createContext,
   }) => {
     const secretBody = 'E2EE_KEY_MODE_SUPER_SECRET_CONTENT_42';
     const capturedBodies: string[] = [];
@@ -142,7 +144,7 @@ test.describe('Scripta End-to-End Flows', () => {
     const cleanUrl = readUrl.split('#')[0]!;
     const rawKey = new URL(readUrl).hash.replace('#key=', '');
 
-    const readerContext = await browser.newContext();
+    const readerContext = await createContext();
     const readerPage = await readerContext.newPage();
     await readerPage.goto(cleanUrl);
     await expect(readerPage.getByTestId('unlock-key-input')).toBeVisible();
@@ -168,7 +170,7 @@ test.describe('Scripta End-to-End Flows', () => {
 
   test('Password-Protected Note — Argon2id encrypt, wrong password rejection, unlock, and delete', async ({
     page,
-    browser,
+    createContext,
   }) => {
     const slug = uniqueSlug('e2e-pw');
     const secretText = 'ARGON2ID_PASSWORD_PROTECTED_TEXT';
@@ -185,7 +187,7 @@ test.describe('Scripta End-to-End Flows', () => {
     await expect(page.getByTestId('security-badge-password')).toBeVisible();
 
     // Visit in a clean context -> password unlock required
-    const ctx = await browser.newContext();
+    const ctx = await createContext();
     const visitor = await ctx.newPage();
     await visitor.goto(`/${slug}`);
     await expect(visitor.getByTestId('unlock-password-input')).toBeVisible();
