@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3](https://github.com/mksdr/Scripta/compare/v0.2.2...v0.2.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @neondatabase/serverless to ^1.2.2 ([#30](https://github.com/mksdr/Scripta/issues/30)) ([170df27](https://github.com/mksdr/Scripta/commit/170df274814a9668eaa5f7a6a8b504c333c7666e))
+* **deps:** update dependency zod to ^4.6.7 ([#46](https://github.com/mksdr/Scripta/issues/46)) ([b5e0b32](https://github.com/mksdr/Scripta/commit/b5e0b325575b4cf1c3afbbfbddc0c59ec28b3a53))
+
 ## [0.2.2](https://github.com/mksdr/Scripta/compare/v0.2.1...v0.2.2) (2026-12-18)
 
 
