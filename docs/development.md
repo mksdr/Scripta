@@ -2,8 +2,10 @@
 
 ## Prerequisites
 
-- **Node.js 26** (tested on `v26.13.1`)
+- **Node.js 26.15.1 or later** (see `engines.node` in [`package.json`](../package.json))
 - **pnpm 10+** (`packageManager` pinned to `pnpm@12.29.0`)
+
+Use the version in [`.node-version`](../.node-version) to match CI and deployment builds. Renovate updates this file. Maintainers review changes to the minimum supported Node.js version separately.
 
 ## Installation
 

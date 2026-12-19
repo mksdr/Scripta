@@ -2,8 +2,10 @@
 
 ## 사전 요구 사항
 
-- **Node.js 26** (`v26.13.1`에서 테스트됨)
+- **Node.js 26.15.1 이상** ([`package.json`](../package.json)의 `engines.node` 참고)
 - **pnpm 10+** (`packageManager`가 `pnpm@12.29.0`으로 고정됨)
+
+CI 및 배포 빌드와 같은 환경을 사용하려면 [`.node-version`](../.node-version)에 지정된 버전을 설치하세요. Renovate가 이 파일을 갱신하며, 최소 지원 버전 변경은 관리자가 별도로 검토합니다.
 
 ## 설치
 

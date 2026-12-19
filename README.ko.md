@@ -51,7 +51,7 @@ Scripta/
 
 ### 사전 요구 사항
 
-- **Node.js 26+**
+- **Node.js 26.15.1 이상** (CI와 동일한 버전은 [`.node-version`](.node-version) 참고)
 - **pnpm 10+** (저장소 대상 버전: `pnpm@12.29.0`)
 
 ### 1. 의존성 설치
