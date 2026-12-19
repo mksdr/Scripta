@@ -12,7 +12,7 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@scripta/crypto": "workspace:*",
     "@scripta/protocol": "workspace:*",
     "drizzle-orm": "^0.45.4",
