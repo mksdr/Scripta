@@ -13,6 +13,13 @@
   },
   "packageRules": [
     {
+      "description": "Review the minimum supported Node.js version separately from .node-version updates",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["engines"],
+      "matchPackageNames": ["node"],
+      "enabled": false
+    },
+    {
       "description": "Require manual review for all cryptography and security packages",
       "matchPackageNames": ["hash-wasm", "rehype-sanitize", "zod", "hono"],
       "automerge": false,
