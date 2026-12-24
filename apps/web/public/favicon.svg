@@ -35,7 +35,6 @@
     </filter>
   </defs>
 
-  <rect width="64" height="64" fill="#FFF"/>
   <g fill="#8D342B" opacity=".19" filter="url(#ambient)">
     <use href="#document" transform="translate(0 2.3)"/>
     <use href="#fold" transform="translate(0 2.3)"/>
