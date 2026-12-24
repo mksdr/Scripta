@@ -261,8 +261,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@4.20260702.1)(@electric-sql/pglite@0.3.16)(@neondatabase/serverless@1.2.2)
       hono:
-        specifier: ^4.13.27
-        version: 4.13.27
+        specifier: ^4.13.28
+        version: 4.13.28
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -275,7 +275,7 @@ importers:
         version: 0.3.16
       '@hono/node-server':
         specifier: ^2.1.13
-        version: 2.1.13(hono@4.13.27)
+        version: 2.1.13(hono@4.13.28)
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
@@ -2594,8 +2594,8 @@ packages:
     resolution: {integrity: sha512-oaXMACAU0kzOMXBjWpNcX+vlwSBCIAiZ9BHa7gA15NOTtT2L/l8OSZDuqS2XppOhZBPJ7hm4o8ep2kyuip2uEQ==}
     engines: {node: '>=12.0.0'}
 
-  hono@4.13.27:
-    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
+  hono@4.13.28:
+    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
     engines: {node: '>=16.9.0'}
 
   html-encoding-sniffer@4.0.0:
@@ -4398,9 +4398,9 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@hono/node-server@2.1.13(hono@4.13.27)':
+  '@hono/node-server@2.1.13(hono@4.13.28)':
     dependencies:
-      hono: 4.13.27
+      hono: 4.13.28
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -5680,7 +5680,7 @@ snapshots:
 
   highlight.js@11.11.2: {}
 
-  hono@4.13.27: {}
+  hono@4.13.28: {}
 
   html-encoding-sniffer@4.0.0:
     dependencies:
