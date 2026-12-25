@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.3](https://github.com/mksdr/Scripta/compare/v0.2.2...v0.2.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @neondatabase/serverless to ^1.2.2 ([#30](https://github.com/mksdr/Scripta/issues/30)) ([170df27](https://github.com/mksdr/Scripta/commit/170df274814a9668eaa5f7a6a8b504c333c7666e))
+* **deps:** update dependency hono to ^4.13.28 ([#34](https://github.com/mksdr/Scripta/issues/34)) ([01dea9e](https://github.com/mksdr/Scripta/commit/01dea9ef990d2a2d94d8f5bbd6019cc4a6a7f023))
+* **deps:** update dependency zod to ^4.6.7 ([#46](https://github.com/mksdr/Scripta/issues/46)) ([b5e0b32](https://github.com/mksdr/Scripta/commit/b5e0b325575b4cf1c3afbbfbddc0c59ec28b3a53))
+* **deps:** update react monorepo ([#48](https://github.com/mksdr/Scripta/issues/48)) ([5112ccd](https://github.com/mksdr/Scripta/commit/5112ccddf5c97a2e95d9d91263b81b7c6bbc1369))
+* **web:** make site icon backgrounds transparent ([#62](https://github.com/mksdr/Scripta/issues/62)) ([08aa622](https://github.com/mksdr/Scripta/commit/08aa622ef0b6065a7cd19e2a4622967b1683ace6))
+
 ## [0.2.2](https://github.com/mksdr/Scripta/compare/v0.2.1...v0.2.2) (2026-12-18)
 
 
