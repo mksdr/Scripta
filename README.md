@@ -52,7 +52,7 @@ Scripta/
 ### Prerequisites
 
 - **Node.js 26.15.1 or later** (use the version in [`.node-version`](.node-version) to match CI)
-- **pnpm 10+** (repo targets `pnpm@12.29.0`)
+- **pnpm 10.34.10 or later** (repo targets `pnpm@12.29.0`)
 
 ### 1. Install Dependencies
 
