@@ -30,7 +30,7 @@ Scripta is an open-source, privacy-first, URL-based text sharing and note servic
 - **Monorepo**: pnpm Workspaces (`apps/web`, `apps/api`, `packages/crypto`, `packages/protocol`)
 - **Frontend**: TypeScript, React 19, Vite, Bootstrap 5 (CSS-only), CodeMirror 6 (lazy-loaded with 19 dynamic language modules), `react-markdown`, `remark-gfm`, `rehype-sanitize`, `rehype-highlight`, Web Crypto API, `hash-wasm` (Argon2id in a Web Worker)
 - **Backend**: TypeScript, Hono, Cloudflare Workers + Workers Static Assets (single origin), Neon PostgreSQL (`@neondatabase/serverless`), Drizzle ORM, Zod v4
-- **Testing & CI**: Vitest (unit, security, integration on real PostgreSQL migrations via PGlite), Playwright (Desktop & Mobile Chrome E2E), ESLint, Prettier, GitHub Actions, CodeQL, Dependency Review, Renovate
+- **Testing & CI**: Vitest (unit, security, integration on real PostgreSQL migrations via PGlite), Playwright (Desktop Chrome, Firefox, WebKit, and Mobile Chrome E2E), ESLint, Prettier, GitHub Actions, CodeQL, Dependency Review, Renovate
 
 ```text
 Scripta/
@@ -93,8 +93,8 @@ pnpm test:web          # Web component & unit tests (Vitest + jsdom + Testing Li
 pnpm test:integration  # Full REST API + PostgreSQL migration & concurrency tests
 pnpm build             # Production Vite SPA build + Cloudflare Worker dry-run bundle
 pnpm test:security     # Malicious Markdown/XSS, wire confidentiality, bundle secret isolation
-pnpm test:e2e          # Playwright E2E suite (Desktop Chrome + Pixel 7 Mobile Chrome)
-pnpm test:e2e:coverage # Playwright E2E suite against coverage build (report in coverage/e2e/)
+pnpm test:e2e          # Playwright E2E (Desktop Chrome, Firefox, WebKit, and Pixel 7 Mobile Chrome)
+pnpm test:e2e:coverage # Desktop and Mobile Chrome V8 coverage (report in coverage/e2e/)
 pnpm test:coverage     # Vitest unit + web + integration + security with V8 coverage (coverage/)
 ```
 

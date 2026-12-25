@@ -30,7 +30,7 @@ Scripta는 오픈소스 기반의 프라이버시 우선 URL 텍스트 공유 �
 - **모노레포**: pnpm Workspaces (`apps/web`, `apps/api`, `packages/crypto`, `packages/protocol`)
 - **프론트엔드**: TypeScript, React 19, Vite, Bootstrap 5 (CSS 전용), CodeMirror 6 (19개 동적 언어 모듈 지연 로딩), `react-markdown`, `remark-gfm`, `rehype-sanitize`, `rehype-highlight`, Web Crypto API, `hash-wasm` (Web Worker 내 Argon2id)
 - **백엔드**: TypeScript, Hono, Cloudflare Workers + Workers Static Assets (단일 출처), Neon PostgreSQL (`@neondatabase/serverless`), Drizzle ORM, Zod v4
-- **테스트 및 CI**: Vitest (유닛, 보안, PGlite를 통한 실제 PostgreSQL 마이그레이션 통합 테스트), Playwright (데스크톱 및 모바일 Chrome E2E), ESLint, Prettier, GitHub Actions, CodeQL, Dependency Review, Renovate
+- **테스트 및 CI**: Vitest (유닛, 보안, PGlite를 통한 실제 PostgreSQL 마이그레이션 통합 테스트), Playwright (데스크톱 Chrome·Firefox·WebKit 및 모바일 Chrome E2E), ESLint, Prettier, GitHub Actions, CodeQL, Dependency Review, Renovate
 
 ```text
 Scripta/
@@ -93,8 +93,8 @@ pnpm test:web          # 웹 컴포넌트 및 유닛 테스트 (Vitest + jsdom +
 pnpm test:integration  # 전체 REST API + PostgreSQL 마이그레이션 및 동시성 테스트
 pnpm build             # 프로덕션 Vite SPA 빌드 + Cloudflare Worker 드라이런 번들
 pnpm test:security     # 악성 Markdown/XSS, 전송 기밀성, 번들 비밀 격리 검사
-pnpm test:e2e          # Playwright E2E 스위트 (데스크톱 Chrome + Pixel 7 모바일 Chrome)
-pnpm test:e2e:coverage # 커버리지 빌드 대상 Playwright E2E 스위트 (coverage/e2e/에 리포트 생성)
+pnpm test:e2e          # Playwright E2E (데스크톱 Chrome·Firefox·WebKit 및 Pixel 7 모바일 Chrome)
+pnpm test:e2e:coverage # 데스크톱·모바일 Chrome V8 커버리지 (coverage/e2e/에 리포트 생성)
 pnpm test:coverage     # Vitest unit + web + integration + security V8 커버리지 측정 (coverage/)
 ```
 

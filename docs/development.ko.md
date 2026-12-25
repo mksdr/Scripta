@@ -50,14 +50,18 @@ pnpm test:unit        # 프로토콜 및 암호화 유닛 테스트 + 고정된 
 pnpm test:integration # REST API + 실제 PostgreSQL 마이그레이션 테스트 (PGlite)
 pnpm build            # 웹 SPA 빌드 + Wrangler Worker 드라이런 번들
 pnpm test:security    # 악성 Markdown/XSS, 전송 기밀성, 번들 격리 검사
-pnpm test:e2e         # Playwright E2E (데스크톱 Chrome 및 Pixel 7 모바일 Chrome)
+pnpm test:e2e         # Playwright E2E (데스크톱 Chrome·Firefox·WebKit 및 Pixel 7 모바일 Chrome)
 ```
 
-로컬에서 Playwright를 처음 실행하기 전에 Chromium을 설치하세요:
+로컬에서 E2E 스위트를 실행하기 전에 Playwright 브라우저를 설치하세요. E2E 서버가 제공할 프로덕션 웹 번들도 빌드해야 합니다.
 
 ```bash
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium firefox webkit
+pnpm --filter @scripta/web build
+pnpm test:e2e
 ```
+
+Linux에서 시스템 의존성이 누락되면 설치 명령에 `--with-deps`를 추가하세요. `pnpm test:e2e --project=firefox` 또는 `pnpm test:e2e --project=webkit`으로 특정 프로젝트를 실행할 수 있습니다. `pnpm test:e2e:coverage`는 별도의 웹 번들을 빌드하고 데스크톱·모바일 Chrome에서 V8 커버리지를 수집합니다.
 
 ## 새 언어 또는 UI 로케일 추가
 

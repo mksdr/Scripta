@@ -111,10 +111,10 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
 
-      - name: Production E2E tests (Desktop & Mobile Chrome)
+      - name: Production E2E tests (Desktop & Mobile Chrome, Firefox, WebKit)
         run: pnpm test:e2e
         env:
           CI: 'true'

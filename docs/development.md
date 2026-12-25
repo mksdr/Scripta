@@ -50,14 +50,18 @@ pnpm test:unit        # Protocol & crypto unit tests + pinned v1 test vectors
 pnpm test:integration # REST API + real PostgreSQL migration tests (PGlite)
 pnpm build            # Build web SPA + Wrangler Worker dry-run bundle
 pnpm test:security    # Malicious Markdown/XSS, wire confidentiality, bundle isolation
-pnpm test:e2e         # Playwright E2E (Desktop Chrome & Pixel 7 Mobile Chrome)
+pnpm test:e2e         # Playwright E2E (Desktop Chrome, Firefox, WebKit, and Pixel 7 Mobile Chrome)
 ```
 
-Before running Playwright locally for the first time, install Chromium:
+Install the Playwright browsers before running the E2E suite locally. Build the production web bundle for the E2E server to serve.
 
 ```bash
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium firefox webkit
+pnpm --filter @scripta/web build
+pnpm test:e2e
 ```
+
+On Linux, add `--with-deps` to the install command if system dependencies are missing. Run a specific project with `pnpm test:e2e --project=firefox` or `pnpm test:e2e --project=webkit`. `pnpm test:e2e:coverage` builds a separate web bundle and collects V8 coverage from Desktop and Mobile Chrome.
 
 ## Adding New Languages or UI Locales
 
