@@ -279,6 +279,56 @@ test.describe('Scripta End-to-End Flows', () => {
     await expect(page.locator('[data-testid="codemirror-editor"]')).toContainText('def greet():');
   });
 
+  test('CodeMirror scrolls between the first and last lines of a long note', async ({ page }) => {
+    await page.goto(`/${uniqueSlug('e2e-scroll')}`);
+    await page.getByTestId('note-format-select').selectOption('code');
+    const editor = page.getByLabel('Source code content');
+    await editor.click();
+    const lines = Array.from({ length: 500 }, (_, i) => `line_${i} = ${i}`);
+    await page.keyboard.insertText(lines.join('\n'));
+
+    // CodeMirror only renders part of the document. Check the visible lines after each jump.
+    await editor.press('Control+Home');
+    await expect(editor.getByText('line_0 = 0', { exact: true })).toBeInViewport();
+    await editor.press('Control+End');
+    await expect(editor.getByText('line_499 = 499', { exact: true })).toBeInViewport();
+    await page.keyboard.insertText(' # end');
+    await expect(editor.locator('.cm-line').last()).toHaveText('line_499 = 499 # end');
+  });
+
+  test('CodeMirror commits Korean IME input and saves the edited selection', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'IME composition uses the Chromium DevTools Protocol');
+    await page.goto(`/${uniqueSlug('e2e-ime')}`);
+    await page.getByTestId('note-format-select').selectOption('code');
+    await page.getByTestId('note-language-select').selectOption('yaml');
+    await page.getByTestId('note-encryption-select').selectOption('public');
+    const editor = page.getByLabel('Source code content');
+    await editor.click();
+    await page.keyboard.insertText('name: ');
+
+    const session = await page.context().newCDPSession(page);
+    for (const text of ['ㅎ', '하', '한']) {
+      await session.send('Input.imeSetComposition', { text, selectionStart: 1, selectionEnd: 1 });
+      await expect(editor).toHaveText(`name: ${text}`);
+    }
+    await session.send('Input.insertText', { text: '한' });
+    await session.detach();
+    await page.keyboard.insertText('글');
+    await expect(editor).toHaveText('name: 한글');
+    await editor.press('Shift+ArrowLeft');
+    await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe('글');
+    await page.keyboard.insertText('국');
+    await expect(editor).toHaveText('name: 한국');
+
+    await page.getByTestId('save-note-btn').click();
+    const viewer = page.getByLabel('Source code viewer');
+    await expect(viewer).toHaveAttribute('contenteditable', 'false');
+    await expect(viewer).toHaveText('name: 한국');
+  });
+
   test('Abuse report, theme switching, keyboard accessibility, and static policy pages', async ({
     page,
   }) => {
