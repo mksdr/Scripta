@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/mksdr/Scripta/compare/v0.2.3...v0.2.4) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** update codemirror 6 ([#29](https://github.com/mksdr/Scripta/issues/29)) ([b12a863](https://github.com/mksdr/Scripta/commit/b12a8634b258b2847f58bc874e310c71b326f151))
+
 ## [0.2.3](https://github.com/mksdr/Scripta/compare/v0.2.2...v0.2.3) (2026-12-25)
 
 
